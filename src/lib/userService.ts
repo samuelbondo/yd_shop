@@ -92,20 +92,16 @@ export class UserService {
     }
   }
 
-  // Admin reset password for any user (uses same method as forgot password)
+  // Admin reset password for any user (uses proper password reset)
   static async adminResetPassword(userEmail: string) {
     try {
       if (!userEmail?.trim()) {
         return { success: false, error: 'User email is required' };
       }
 
-      // Use the same magic link approach as the forgot password page
-      const { error } = await supabase.auth.signInWithOtp({
-        email: userEmail,
-        options: {
-          emailRedirectTo: `${window.location.origin}/reset-password`,
-          shouldCreateUser: false
-        }
+      // Use proper password reset (not OTP) to avoid rate limiting
+      const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {
+        redirectTo: `${window.location.origin}/reset-password`
       });
 
       if (error) {
