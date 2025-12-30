@@ -1,0 +1,3 @@
+-- Temporarily disable RLS for testing
+ALTER TABLE carts DISABLE ROW LEVEL SECURITY;
+ALTER TABLE cart_items DISABLE ROW LEVEL SECURITY;

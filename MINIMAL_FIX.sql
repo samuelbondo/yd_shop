@@ -1,0 +1,2 @@
+-- MINIMAL PRODUCTION FIX - Disable RLS on reviews only
+ALTER TABLE reviews DISABLE ROW LEVEL SECURITY;

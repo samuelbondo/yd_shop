@@ -1,0 +1,32 @@
+  const approveProduct = async (productId: string) => {
+    if (!user?.id || user.role !== 'admin') return;
+    
+    try {
+      const result = await ProductService.approveProduct(productId, user.id);
+      if (result.success) {
+        alert('Product approved successfully!');
+        await fetchProducts();
+      } else {
+        alert('Error approving product.');
+      }
+    } catch (error) {
+      alert('Error approving product.');
+    }
+  };
+
+  const rejectProduct = async (productId: string) => {
+    if (!user?.id || user.role !== 'admin') return;
+    
+    const reason = prompt('Reason for rejection:');
+    if (!reason) return;
+    
+    try {
+      const result = await ProductService.rejectProduct(productId, user.id, reason);
+      if (result.success) {
+        alert('Product rejected.');
+        await fetchProducts();
+      }
+    } catch (error) {
+      alert('Error rejecting product.');
+    }
+  };

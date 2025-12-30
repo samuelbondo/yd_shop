@@ -1,0 +1,52 @@
+/* Mobile-first responsive utilities */
+@media (max-width: 640px) {
+  /* Header adjustments */
+  .header-mobile {
+    padding: 0.5rem 1rem;
+  }
+  
+  /* Dashboard cards */
+  .dashboard-card {
+    padding: 1rem;
+    margin: 0.5rem 0;
+  }
+  
+  /* Form inputs */
+  .form-input-mobile {
+    padding: 0.75rem;
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+  
+  /* Tables */
+  .table-mobile {
+    font-size: 0.875rem;
+    overflow-x: auto;
+  }
+  
+  /* Buttons */
+  .btn-mobile {
+    padding: 0.75rem 1rem;
+    min-height: 44px; /* Touch target */
+  }
+  
+  /* Modal adjustments */
+  .modal-mobile {
+    margin: 1rem;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+}
+
+/* Small mobile phones */
+@media (max-width: 375px) {
+  .text-xs-mobile { font-size: 0.75rem; }
+  .text-sm-mobile { font-size: 0.875rem; }
+  .p-xs-mobile { padding: 0.5rem; }
+  .gap-xs-mobile { gap: 0.5rem; }
+}
+
+/* Large mobile phones */
+@media (min-width: 376px) and (max-width: 640px) {
+  .grid-mobile-2 { grid-template-columns: repeat(2, 1fr); }
+  .text-base-mobile { font-size: 1rem; }
+}
