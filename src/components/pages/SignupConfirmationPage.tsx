@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Check, AlertCircle, ArrowLeft } from 'lucide-react';
-
 interface SignupConfirmationPageProps {
   onNavigate: (page: string) => void;
 }
-
 export default function SignupConfirmationPage({ onNavigate }: SignupConfirmationPageProps) {
   const { user } = useAuth();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('');
-
   useEffect(() => {
     // Check if this is an email confirmation
     const urlParams = new URLSearchParams(window.location.search);
@@ -18,22 +15,30 @@ export default function SignupConfirmationPage({ onNavigate }: SignupConfirmatio
     const type = urlParams.get('type');
     const error = urlParams.get('error');
     const errorDescription = urlParams.get('error_description');
-
+    
     if (error) {
       setStatus('error');
       setMessage(errorDescription || 'Email confirmation failed');
-    } else if (accessToken && type === 'signup') {
+    } else if (accessToken && (type === 'signup' || type === 'email')) {
       setStatus('success');
       setMessage('Your email has been confirmed successfully!');
-    } else if (user) {
+      
+      // Update user's email_verified status if they're logged in
+      if (user) {
+        // Trigger a refresh of user data to update email_verified status
+        window.location.reload();
+      }
+    } else if (user?.email_verified) {
       setStatus('success');
       setMessage('Welcome! Your account is ready.');
+    } else if (user) {
+      setStatus('success');
+      setMessage('Your email has been confirmed! You can now access all features.');
     } else {
       setStatus('error');
-      setMessage('Invalid confirmation link');
+      setMessage('Invalid confirmation link or session expired');
     }
   }, [user]);
-
   if (status === 'loading') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-green-600 flex items-center justify-center py-12 px-4">
@@ -44,7 +49,6 @@ export default function SignupConfirmationPage({ onNavigate }: SignupConfirmatio
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-green-600 flex items-center justify-center py-12 px-4">
       <div className="max-w-md w-full">
@@ -55,7 +59,6 @@ export default function SignupConfirmationPage({ onNavigate }: SignupConfirmatio
           <ArrowLeft className="w-5 h-5" />
           Back to Home
         </button>
-
         <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
           <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 ${
             status === 'success' ? 'bg-green-100' : 'bg-red-100'
@@ -66,13 +69,10 @@ export default function SignupConfirmationPage({ onNavigate }: SignupConfirmatio
               <AlertCircle className="w-8 h-8 text-red-600" />
             )}
           </div>
-
           <h1 className="text-2xl font-bold text-gray-900 mb-4">
             {status === 'success' ? 'Email Confirmed!' : 'Confirmation Failed'}
           </h1>
-
           <p className="text-gray-600 mb-8">{message}</p>
-
           <div className="space-y-3">
             {status === 'success' ? (
               <>

@@ -4,7 +4,6 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Star, Eye, EyeOff, Trash2, CheckCircle, XCircle, Search, RefreshCw } from 'lucide-react';
-
 interface Testimonial {
   id: string;
   rating: number;
@@ -23,7 +22,6 @@ interface Testimonial {
     name: string;
   };
 }
-
 export default function AdminReviewManagement() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'featured'>('pending');
@@ -36,7 +34,6 @@ export default function AdminReviewManagement() {
     featured: 0,
     verified: 0
   });
-
   const loadTestimonials = async () => {
     setLoading(true);
     try {
@@ -54,7 +51,6 @@ export default function AdminReviewManagement() {
           )
         `)
         .order('created_at', { ascending: false });
-
       // Apply filters
       if (filter === 'pending') {
         query = query.eq('is_approved', false);
@@ -63,17 +59,13 @@ export default function AdminReviewManagement() {
       } else if (filter === 'featured') {
         query = query.eq('is_featured', true);
       }
-
       // Apply search
       if (searchQuery) {
         query = query.or(`comment.ilike.%${searchQuery}%,title.ilike.%${searchQuery}%`);
       }
-
       const { data, error } = await query;
       if (error) throw error;
-
       setTestimonials(data || []);
-      
       // Calculate stats
       const { data: allData } = await supabase.from('reviews').select('is_approved, is_featured, is_verified_purchase');
       if (allData) {
@@ -92,11 +84,9 @@ export default function AdminReviewManagement() {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     loadTestimonials();
   }, [filter, searchQuery]);
-
   const handleApprove = async (id: string) => {
     try {
       const { error } = await supabase
@@ -109,7 +99,6 @@ export default function AdminReviewManagement() {
       console.error('Error approving testimonial:', error);
     }
   };
-
   const handleReject = async (id: string) => {
     try {
       const { error } = await supabase
@@ -122,7 +111,6 @@ export default function AdminReviewManagement() {
       console.error('Error rejecting testimonial:', error);
     }
   };
-
   const handleToggleFeatured = async (id: string, currentFeatured: boolean) => {
     try {
       const { error } = await supabase
@@ -135,7 +123,6 @@ export default function AdminReviewManagement() {
       console.error('Error toggling featured status:', error);
     }
   };
-
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this testimonial? This action cannot be undone.')) {
       return;
@@ -148,17 +135,15 @@ export default function AdminReviewManagement() {
       console.error('Error deleting testimonial:', error);
     }
   };
-
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
   };
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Testimonial Management</h2>
+          <h2 className="text-2xl font-bold text-gray-900">Review Management</h2>
           <p className="text-gray-600">Manage customer reviews and testimonials</p>
         </div>
         <Button onClick={loadTestimonials} disabled={loading}>
@@ -166,7 +151,6 @@ export default function AdminReviewManagement() {
           Refresh
         </Button>
       </div>
-
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card>
@@ -200,7 +184,6 @@ export default function AdminReviewManagement() {
           </CardContent>
         </Card>
       </div>
-
       {/* Filters and Search */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex gap-2">
@@ -227,7 +210,6 @@ export default function AdminReviewManagement() {
           />
         </div>
       </div>
-
       {/* Testimonials List */}
       {loading ? (
         <div className="flex justify-center py-8">
@@ -254,7 +236,6 @@ export default function AdminReviewManagement() {
                         </span>
                       )}
                     </div>
-                    
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-semibold text-gray-900">
@@ -266,7 +247,6 @@ export default function AdminReviewManagement() {
                           </Badge>
                         )}
                       </div>
-                      
                       <div className="flex items-center gap-2 mb-2">
                         <div className="flex">
                           {[...Array(5)].map((_, i) => (
@@ -284,7 +264,6 @@ export default function AdminReviewManagement() {
                           {new Date(testimonial.created_at).toLocaleDateString()}
                         </span>
                       </div>
-                      
                       <div className="flex gap-2 mb-2">
                         <Badge variant={testimonial.is_approved ? 'default' : 'secondary'}>
                           {testimonial.is_approved ? 'Approved' : 'Pending'}
@@ -297,7 +276,6 @@ export default function AdminReviewManagement() {
                       </div>
                     </div>
                   </div>
-
                   {/* Actions */}
                   <div className="flex gap-2">
                     {!testimonial.is_approved ? (
@@ -319,7 +297,6 @@ export default function AdminReviewManagement() {
                         Reject
                       </Button>
                     )}
-                    
                     <Button 
                       size="sm" 
                       variant="outline"
@@ -331,7 +308,6 @@ export default function AdminReviewManagement() {
                         <><Eye className="w-4 h-4 mr-1" /> Feature</>
                       )}
                     </Button>
-                    
                     <Button 
                       size="sm" 
                       variant="destructive"
@@ -342,13 +318,11 @@ export default function AdminReviewManagement() {
                   </div>
                 </div>
               </CardHeader>
-              
               <CardContent>
                 {testimonial.title && (
                   <h4 className="font-medium text-gray-900 mb-2">{testimonial.title}</h4>
                 )}
                 <p className="text-gray-600 mb-4">{testimonial.comment}</p>
-                
                 <div className="text-sm text-gray-500 space-y-1">
                   <div><strong>Product:</strong> {testimonial.product?.name || 'Unknown Product'}</div>
                   <div><strong>Customer Email:</strong> {testimonial.user?.email || 'No email'}</div>
@@ -356,7 +330,6 @@ export default function AdminReviewManagement() {
               </CardContent>
             </Card>
           ))}
-          
           {testimonials.length === 0 && (
             <div className="text-center py-12">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">

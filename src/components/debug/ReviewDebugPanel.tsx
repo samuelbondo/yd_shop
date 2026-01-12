@@ -3,15 +3,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { ReviewService } from '../../lib/reviewService';
 import { RefreshCw, Package, Star, User } from 'lucide-react';
-
 export default function ReviewDebugPanel() {
   const { user } = useAuth();
   const [debugInfo, setDebugInfo] = useState<any>({});
   const [loading, setLoading] = useState(false);
-
   const runDiagnostic = async () => {
     if (!user?.id) return;
-    
     setLoading(true);
     try {
       // Check user orders
@@ -19,7 +16,6 @@ export default function ReviewDebugPanel() {
         .from('orders')
         .select('*')
         .eq('user_id', user.id);
-
       // Check delivered orders
       const { data: deliveredOrders } = await supabase
         .from('orders')
@@ -29,21 +25,17 @@ export default function ReviewDebugPanel() {
         `)
         .eq('user_id', user.id)
         .eq('status', 'delivered');
-
       // Check reviewable products using service
       const reviewableResult = await ReviewService.getReviewableProducts(user.id);
-
       // Check existing reviews
       const { data: existingReviews } = await supabase
         .from('reviews')
         .select('*')
         .eq('user_id', user.id);
-
       // Test RPC function directly
       const { data: rpcResult, error: rpcError } = await supabase.rpc('get_reviewable_products', {
         customer_user_id: user.id
       });
-
       setDebugInfo({
         userId: user.id,
         userRole: user.role,
@@ -59,16 +51,17 @@ export default function ReviewDebugPanel() {
         rpcData: rpcResult
       });
     } catch (error) {
-      console.error('Diagnostic error:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      console.error('Diagnostic error:', sanitizedError);
       setDebugInfo({ error: error.message });
     } finally {
       setLoading(false);
     }
   };
-
   const createTestOrder = async () => {
     if (!user?.id) return;
-    
     try {
       // Get a random product
       const { data: products } = await supabase
@@ -76,15 +69,12 @@ export default function ReviewDebugPanel() {
         .select('*')
         .eq('status', 'active')
         .limit(1);
-
       if (!products || products.length === 0) {
         alert('No active products found');
         return;
       }
-
       const product = products[0];
       const orderNumber = `TEST-${Date.now()}`;
-
       // Create test order
       const { data: order, error: orderError } = await supabase
         .from('orders')
@@ -102,9 +92,7 @@ export default function ReviewDebugPanel() {
         })
         .select()
         .single();
-
       if (orderError) throw orderError;
-
       // Create order item
       const { error: itemError } = await supabase
         .from('order_items')
@@ -116,27 +104,25 @@ export default function ReviewDebugPanel() {
           unit_price: product.price,
           total_price: product.price
         });
-
       if (itemError) throw itemError;
-
       alert(`Test order ${orderNumber} created successfully!`);
       runDiagnostic();
     } catch (error) {
-      console.error('Error creating test order:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      console.error('Error creating test order:', sanitizedError);
       alert('Failed to create test order: ' + error.message);
     }
   };
-
   useEffect(() => {
     if (user?.id) {
       runDiagnostic();
     }
   }, [user?.id]);
-
   if (!user) {
     return <div className="p-4 text-center">Please log in to use debug panel</div>;
   }
-
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white rounded-lg border">
       <div className="flex items-center justify-between mb-6">
@@ -158,7 +144,6 @@ export default function ReviewDebugPanel() {
           </button>
         </div>
       </div>
-
       {loading ? (
         <div className="text-center py-8">Loading diagnostic info...</div>
       ) : (
@@ -174,7 +159,6 @@ export default function ReviewDebugPanel() {
               <div>Role: {debugInfo.userRole}</div>
             </div>
           </div>
-
           {/* Orders Info */}
           <div className="bg-gray-50 p-4 rounded">
             <h3 className="font-semibold mb-2 flex items-center gap-2">
@@ -185,7 +169,6 @@ export default function ReviewDebugPanel() {
               <div>Total Orders: {debugInfo.totalOrders}</div>
               <div>Delivered Orders: {debugInfo.deliveredOrders}</div>
             </div>
-            
             {debugInfo.deliveredOrdersData && debugInfo.deliveredOrdersData.length > 0 && (
               <div className="mt-4">
                 <h4 className="font-medium mb-2">Delivered Orders:</h4>
@@ -201,7 +184,6 @@ export default function ReviewDebugPanel() {
               </div>
             )}
           </div>
-
           {/* Review Info */}
           <div className="bg-gray-50 p-4 rounded">
             <h3 className="font-semibold mb-2 flex items-center gap-2">
@@ -214,13 +196,11 @@ export default function ReviewDebugPanel() {
               <div>RPC Result Count: {debugInfo.rpcResult}</div>
               <div>RPC Error: {debugInfo.rpcError || 'None'}</div>
             </div>
-
             {debugInfo.reviewableError && (
               <div className="mt-2 text-red-600 text-sm">
                 Service Error: {debugInfo.reviewableError}
               </div>
             )}
-
             {debugInfo.reviewableProductsData && debugInfo.reviewableProductsData.length > 0 && (
               <div className="mt-4">
                 <h4 className="font-medium mb-2">Reviewable Products:</h4>
@@ -234,7 +214,6 @@ export default function ReviewDebugPanel() {
                 </div>
               </div>
             )}
-
             {debugInfo.rpcData && debugInfo.rpcData.length > 0 && (
               <div className="mt-4">
                 <h4 className="font-medium mb-2">RPC Function Results:</h4>
@@ -244,7 +223,6 @@ export default function ReviewDebugPanel() {
               </div>
             )}
           </div>
-
           {debugInfo.error && (
             <div className="bg-red-50 border border-red-200 p-4 rounded">
               <h3 className="font-semibold text-red-800 mb-2">Error</h3>

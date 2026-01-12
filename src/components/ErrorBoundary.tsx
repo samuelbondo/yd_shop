@@ -1,40 +1,36 @@
 import React from 'react';
-
 interface ErrorBoundaryState {
   hasError: boolean;
   error?: Error;
 }
-
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   fallback?: React.ComponentType<{ error?: Error; resetError: () => void }>;
 }
-
 class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
   }
-
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, error };
   }
-
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    const sanitizedError = `${error.name}: ${error.message}`;
+    const sanitizedErrorInfo = {
+      componentStack: errorInfo.componentStack?.replace(/[\r\n\t]/g, ' ').substring(0, 500)
+    };
+    console.error('ErrorBoundary caught an error:', sanitizedError, sanitizedErrorInfo);
   }
-
   resetError = () => {
     this.setState({ hasError: false, error: undefined });
   };
-
   render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
         const FallbackComponent = this.props.fallback;
         return <FallbackComponent error={this.state.error} resetError={this.resetError} />;
       }
-
       return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6 text-center">
@@ -65,7 +61,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
               <details className="mt-4 text-left">
                 <summary className="cursor-pointer text-sm text-gray-500">Error Details</summary>
                 <pre className="mt-2 text-xs text-red-600 bg-red-50 p-2 rounded overflow-auto">
-                  {this.state.error.stack}
+                  {this.state.error.stack?.replace(/[<>&"']/g, '').substring(0, 1000)}
                 </pre>
               </details>
             )}
@@ -73,9 +69,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
         </div>
       );
     }
-
     return this.props.children;
   }
 }
-
 export default ErrorBoundary;

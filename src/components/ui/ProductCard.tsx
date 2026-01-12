@@ -2,18 +2,15 @@ import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useCart } from '../../contexts/CartContext';
 import { Heart, ShoppingCart, Star, Eye } from 'lucide-react';
-
 interface ProductCardProps {
   product: Product;
   onViewDetails: (product: Product) => void;
 }
-
 export default function ProductCard({ product, onViewDetails }: ProductCardProps) {
   const { addItem } = useCart();
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
-
   const images = Array.isArray(product?.product_images)
     ? product.product_images
     : [];
@@ -23,7 +20,6 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
   const discount = product.compare_price 
     ? Math.round(((product.compare_price - product.price) / product.compare_price) * 100)
     : 0;
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -31,19 +27,16 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
     addItem(product, 1);
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
   };
-
   const handleWishlist = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsWishlisted(!isWishlisted);
   };
-
   return (
     <div 
       className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden group cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
@@ -58,7 +51,6 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
           alt={imageAlt}
           className="w-full h-full object-contain"
         />
-        
         {/* Image description overlay */}
         {primaryImage?.alt_text && (
           <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-75 text-white text-xs p-2 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
@@ -72,7 +64,6 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
             )}
           </div>
         )}
-        
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-2">
           {discount > 0 && (
@@ -91,7 +82,6 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
             </span>
           )}
         </div>
-
         {/* Wishlist button */}
         <button 
           onClick={handleWishlist}
@@ -103,7 +93,6 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
         >
           <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''}`} />
         </button>
-
         {/* Quick actions */}
         <div className={`absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
           <div className="flex gap-2">
@@ -130,19 +119,16 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
           </div>
         </div>
       </div>
-
       {/* Content */}
       <div className="p-4">
         {/* Category */}
         <p className="text-xs text-blue-600 font-medium mb-1">
           {product.category?.name}
         </p>
-
         {/* Name */}
         <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition">
           {product.name}
         </h3>
-
         {/* Rating */}
         <div className="flex items-center gap-2 mb-2">
           <div className="flex items-center gap-1">
@@ -155,14 +141,12 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
           </div>
           <span className="text-sm text-gray-500">({product.total_reviews})</span>
         </div>
-
         {/* Vendor */}
         {product.vendor && (
           <p className="text-xs text-gray-500 mb-2">
             by <span className="text-gray-700">{product.vendor.business_name}</span>
           </p>
         )}
-
         {/* Price */}
         <div className="flex items-center gap-2">
           <span className="text-lg font-bold text-gray-900">
@@ -174,7 +158,6 @@ export default function ProductCard({ product, onViewDetails }: ProductCardProps
             </span>
           )}
         </div>
-
         {/* Stock indicator */}
         {product.stock_quantity > 0 && product.stock_quantity <= 5 && (
           <p className="text-xs text-orange-600 mt-2">

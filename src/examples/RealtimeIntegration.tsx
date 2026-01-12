@@ -2,11 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useCartItemsRealtime } from '@/hooks/useRealtimeHooks';
-
 export function CartComponent({ userId }: { userId: string }) {
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
   // EXISTING LOGIC - Keep unchanged
   useEffect(() => {
     async function fetchCartItems() {
@@ -15,24 +13,19 @@ export function CartComponent({ userId }: { userId: string }) {
         .from('cart_items')
         .select('*')
         .eq('user_id', userId);
-      
       if (!error && data) {
         setCartItems(data);
       }
       setLoading(false);
     }
-
     if (userId) {
       fetchCartItems();
     }
   }, [userId]);
-
   // NEW: Add realtime subscription (additive only)
   useCartItemsRealtime(cartItems, setCartItems, userId);
-
   // EXISTING UI LOGIC - Keep unchanged
   if (loading) return <div>Loading...</div>;
-
   return (
     <div>
       {cartItems.map(item => (
@@ -43,12 +36,10 @@ export function CartComponent({ userId }: { userId: string }) {
     </div>
   );
 }
-
 // Example: Orders component with realtime
 export function OrdersComponent({ userId }: { userId: string }) {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
   // EXISTING LOGIC - Keep unchanged
   useEffect(() => {
     async function fetchOrders() {
@@ -58,23 +49,18 @@ export function OrdersComponent({ userId }: { userId: string }) {
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
-      
       if (!error && data) {
         setOrders(data);
       }
       setLoading(false);
     }
-
     if (userId) {
       fetchOrders();
     }
   }, [userId]);
-
   // NEW: Add realtime subscription (additive only)
   useOrdersRealtime(orders, setOrders, userId);
-
   if (loading) return <div>Loading...</div>;
-
   return (
     <div>
       {orders.map(order => (
@@ -85,12 +71,10 @@ export function OrdersComponent({ userId }: { userId: string }) {
     </div>
   );
 }
-
 // Example: Product listing with realtime stock updates
 export function ProductsComponent() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
   // EXISTING LOGIC - Keep unchanged
   useEffect(() => {
     async function fetchProducts() {
@@ -99,21 +83,16 @@ export function ProductsComponent() {
         .from('products')
         .select('*')
         .eq('is_active', true);
-      
       if (!error && data) {
         setProducts(data);
       }
       setLoading(false);
     }
-
     fetchProducts();
   }, []);
-
   // NEW: Add realtime subscription for stock/price updates
   useProductsRealtime(products, setProducts);
-
   if (loading) return <div>Loading...</div>;
-
   return (
     <div>
       {products.map(product => (

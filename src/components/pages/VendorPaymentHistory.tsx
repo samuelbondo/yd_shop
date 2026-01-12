@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { DollarSign, TrendingUp, Clock, CheckCircle, Eye, Download } from 'lucide-react';
-
 export default function VendorPaymentHistory() {
   const { user } = useAuth();
   const [payments, setPayments] = useState<any[]>([]);
@@ -14,13 +13,11 @@ export default function VendorPaymentHistory() {
     totalCommission: 0
   });
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     if (user?.id) {
       fetchPaymentData();
     }
   }, [user]);
-
   const fetchPaymentData = async () => {
     try {
       // Get vendor profile
@@ -29,9 +26,7 @@ export default function VendorPaymentHistory() {
         .select('id, user_id')
         .eq('user_id', user?.id)
         .single();
-
       if (!vendorProfile) return;
-
       // Try to fetch payment distributions (graceful fail if table doesn't exist)
       let distributionsData = [];
       try {
@@ -47,7 +42,6 @@ export default function VendorPaymentHistory() {
       } catch (error) {
         console.warn('Payment distributions table not available:', error);
       }
-
       // Try to fetch escrow transactions (graceful fail if table doesn't exist)
       let escrowData = [];
       try {
@@ -63,21 +57,17 @@ export default function VendorPaymentHistory() {
       } catch (error) {
         console.warn('Escrow transactions table not available:', error);
       }
-
       setDistributions(distributionsData);
       setPayments(escrowData);
-
       // Calculate stats
       const totalEarnings = distributionsData.reduce((sum, d) => sum + (d.vendor_amount || 0), 0);
       const pendingPayments = distributionsData.filter(d => d.status === 'pending').length;
       const totalCommission = distributionsData.reduce((sum, d) => sum + (d.platform_commission || 0), 0);
-      
       const thisMonth = new Date();
       thisMonth.setDate(1);
       const thisMonthEarnings = distributionsData.filter(d => 
         new Date(d.created_at) >= thisMonth
       ).reduce((sum, d) => sum + (d.vendor_amount || 0), 0);
-
       setStats({ totalEarnings, pendingPayments, thisMonthEarnings, totalCommission });
     } catch (error) {
       console.error('Error fetching payment data:', error);
@@ -85,7 +75,6 @@ export default function VendorPaymentHistory() {
       setLoading(false);
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -93,9 +82,7 @@ export default function VendorPaymentHistory() {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (loading) return <div className="p-6">Loading payment history...</div>;
-
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -111,7 +98,6 @@ export default function VendorPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
@@ -123,7 +109,6 @@ export default function VendorPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -135,7 +120,6 @@ export default function VendorPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
@@ -148,7 +132,6 @@ export default function VendorPaymentHistory() {
           </div>
         </div>
       </div>
-
       {/* Payment Distributions */}
       <div className="bg-white rounded-xl border">
         <div className="p-4 border-b">

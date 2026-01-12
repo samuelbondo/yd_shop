@@ -1,6 +1,5 @@
 import { supabase } from './supabase';
 import { Review } from '../types';
-
 export class ReviewService {
   // Create a new review (customers only, for completed orders)
   static async createReview(reviewData: {
@@ -14,7 +13,6 @@ export class ReviewService {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
-
       // Verify user can review this product (order exists and is completed)
       const { data: orderCheck } = await supabase
         .from('orders')
@@ -24,11 +22,9 @@ export class ReviewService {
         .eq('status', 'delivered')
         .eq('order_items.product_id', reviewData.product_id)
         .single();
-
       if (!orderCheck) {
         throw new Error('You can only review products from completed orders');
       }
-
       // Check if review already exists
       const { data: existingReview } = await supabase
         .from('reviews')
@@ -37,11 +33,9 @@ export class ReviewService {
         .eq('product_id', reviewData.product_id)
         .eq('order_id', reviewData.order_id)
         .single();
-
       if (existingReview) {
         throw new Error('You have already reviewed this product');
       }
-
       const { data, error } = await supabase
         .from('reviews')
         .insert({
@@ -52,35 +46,29 @@ export class ReviewService {
         })
         .select()
         .single();
-
       if (error) throw error;
       return { data, error: null };
     } catch (error: any) {
       return { data: null, error: error.message };
     }
   }
-
   // Get reviews for a product (approved only for customers)
   static async getProductReviews(productId: string) {
     try {
       const { data, error } = await supabase.rpc('get_product_reviews', {
         product_id_param: productId
       });
-      
       if (error) throw error;
-      
       // Transform to expected format
       const transformedData = (data || []).map((review: any) => ({
         ...review,
         users: { full_name: review.customer_name, avatar_url: review.avatar_url }
       }));
-      
       return { data: transformedData, error: null };
     } catch (error: any) {
       return { data: [], error: error.message };
     }
   }
-
   // Get reviews for vendor's products (vendor only)
   static async getVendorReviews(vendorId: string) {
     try {
@@ -93,14 +81,12 @@ export class ReviewService {
         `)
         .eq('vendor_id', vendorId)
         .order('created_at', { ascending: false });
-
       if (error) throw error;
       return { data: data || [], error: null };
     } catch (error: any) {
       return { data: [], error: error.message };
     }
   }
-
   // Get all reviews (admin only)
   static async getAllReviews(filters?: {
     is_approved?: boolean;
@@ -110,9 +96,7 @@ export class ReviewService {
     try {
       // Use RPC function for reliable data
       const { data, error } = await supabase.rpc('get_admin_reviews');
-      
       if (error) throw error;
-      
       // Transform to expected format
       const transformedData = (data || []).map((review: any) => ({
         ...review,
@@ -120,20 +104,17 @@ export class ReviewService {
         products: { name: review.product_name },
         vendor_profiles: review.vendor_name ? { business_name: review.vendor_name } : null
       }));
-      
       // Apply filters
       let filteredData = transformedData;
       if (filters?.is_approved !== undefined) {
         filteredData = filteredData.filter(r => r.is_approved === filters.is_approved);
       }
-      
       return { data: filteredData, error: null };
     } catch (error: any) {
       console.error('Error in getAllReviews:', error);
       return { data: [], error: error.message };
     }
   }
-
   // Update review status (admin only)
   static async updateReviewStatus(reviewId: string, isApproved: boolean) {
     try {
@@ -143,14 +124,12 @@ export class ReviewService {
         .eq('id', reviewId)
         .select()
         .single();
-
       if (error) throw error;
       return { data, error: null };
     } catch (error: any) {
       return { data: null, error: error.message };
     }
   }
-
   // Delete review (admin only)
   static async deleteReview(reviewId: string) {
     try {
@@ -158,23 +137,19 @@ export class ReviewService {
         .from('reviews')
         .delete()
         .eq('id', reviewId);
-
       if (error) throw error;
       return { error: null };
     } catch (error: any) {
       return { error: error.message };
     }
   }
-
   // Get reviewable products for user (completed orders without reviews)
   static async getReviewableProducts(userId: string) {
     try {
       const { data, error } = await supabase.rpc('get_reviewable_products', {
         customer_user_id: userId
       });
-
       if (error) throw error;
-
       // Transform data to match expected format
       const reviewableItems = (data || []).map((item: any) => ({
         product_id: item.product_id,
@@ -190,13 +165,11 @@ export class ReviewService {
           images: item.product_images || []
         }
       }));
-
       return { data: reviewableItems, error: null };
     } catch (error: any) {
       return { data: [], error: error.message };
     }
   }
-
   // Get product rating summary
   static async getProductRatingSummary(productId: string) {
     try {
@@ -205,12 +178,9 @@ export class ReviewService {
         .select('rating')
         .eq('product_id', productId)
         .eq('is_approved', true);
-
       if (error) throw error;
-
       const reviews = data || [];
       const totalReviews = reviews.length;
-      
       if (totalReviews === 0) {
         return { 
           data: { 
@@ -221,14 +191,11 @@ export class ReviewService {
           error: null 
         };
       }
-
       const averageRating = reviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews;
-      
       const ratingDistribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
       reviews.forEach(review => {
         ratingDistribution[review.rating as keyof typeof ratingDistribution]++;
       });
-
       return { 
         data: { 
           averageRating: Math.round(averageRating * 10) / 10, 
@@ -248,7 +215,6 @@ export class ReviewService {
       };
     }
   }
-
   // Get testimonials for homepage (approved reviews with high ratings)
   static async getTestimonials(limit: number = 6) {
     try {
@@ -271,9 +237,7 @@ export class ReviewService {
         .not('comment', 'is', null)
         .order('created_at', { ascending: false })
         .limit(limit);
-
       if (error) throw error;
-
       const testimonials = (data || []).map(review => ({
         id: review.id,
         customer_name: review.users?.full_name || 'Verified Customer',
@@ -283,13 +247,11 @@ export class ReviewService {
         rating: review.rating,
         created_at: review.created_at
       }));
-
       return { data: testimonials, error: null };
     } catch (error: any) {
       return { data: [], error: error.message };
     }
   }
-
   // Get customer's own reviews
   static async getCustomerReviews(userId: string) {
     try {
@@ -313,7 +275,6 @@ export class ReviewService {
         `)
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
-
       if (error) throw error;
       return { data: data || [], error: null };
     } catch (error: any) {

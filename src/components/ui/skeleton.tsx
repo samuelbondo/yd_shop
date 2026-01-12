@@ -1,10 +1,8 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
-
 interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   animated?: boolean
 }
-
 function Skeleton({
   className,
   animated = true,
@@ -21,5 +19,4 @@ function Skeleton({
     />
   )
 }
-
 export { Skeleton }

@@ -1,26 +1,17 @@
 import React, { useState } from 'react';
 import { ProductService } from '../lib/productService';
 import { useAuth } from '../contexts/AuthContext';
-
 export default function ProductDebugger() {
   const { user } = useAuth();
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const testProductService = async () => {
     if (!user) return;
-    
     setLoading(true);
     setError(null);
-    
     try {
-      console.log('Testing ProductService.getAllProducts with:', { userId: user.id, userRole: user.role });
-      
       const { data, error } = await ProductService.getAllProducts(user.id, user.role);
-      
-      console.log('ProductService result:', { data, error });
-      
       if (error) {
         setError(error.message || 'Unknown error');
       } else {
@@ -33,16 +24,11 @@ export default function ProductDebugger() {
       setLoading(false);
     }
   };
-
   const testDirectQuery = async () => {
     setLoading(true);
     setError(null);
-    
     try {
       const { supabase } = await import('../lib/supabase');
-      
-      console.log('Testing direct query...');
-      
       const { data, error } = await supabase
         .from('products')
         .select(`
@@ -51,9 +37,6 @@ export default function ProductDebugger() {
           product_images(id, image_url, alt_text, brand, color, type, is_primary, sort_order, webp_url, thumbnail_url)
         `)
         .order('created_at', { ascending: false });
-      
-      console.log('Direct query result:', { data, error });
-      
       if (error) {
         setError(error.message);
       } else {
@@ -66,15 +49,12 @@ export default function ProductDebugger() {
       setLoading(false);
     }
   };
-
   if (!user || user.role !== 'admin') {
     return <div>Admin access required</div>;
   }
-
   return (
     <div className="p-6 bg-white rounded-lg border">
       <h2 className="text-xl font-bold mb-4">Product Service Debugger</h2>
-      
       <div className="flex gap-4 mb-6">
         <button
           onClick={testProductService}
@@ -83,7 +63,6 @@ export default function ProductDebugger() {
         >
           Test ProductService
         </button>
-        
         <button
           onClick={testDirectQuery}
           disabled={loading}
@@ -92,18 +71,14 @@ export default function ProductDebugger() {
           Test Direct Query
         </button>
       </div>
-      
       {loading && <div>Loading...</div>}
-      
       {error && (
         <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded mb-4">
           Error: {error}
         </div>
       )}
-      
       <div className="space-y-4">
         <h3 className="text-lg font-semibold">Results ({products.length} products):</h3>
-        
         {products.map((product, index) => (
           <div key={product.id || index} className="p-4 border rounded">
             <div className="flex gap-4">
@@ -124,7 +99,6 @@ export default function ProductDebugger() {
                   </div>
                 )}
               </div>
-              
               <div className="flex-1">
                 <h4 className="font-semibold">{product.name}</h4>
                 <p className="text-sm text-gray-600">{product.description}</p>
@@ -140,7 +114,6 @@ export default function ProductDebugger() {
             </div>
           </div>
         ))}
-        
         {products.length === 0 && !loading && (
           <div className="text-gray-500 text-center py-8">
             No products found. Click a test button above to fetch products.

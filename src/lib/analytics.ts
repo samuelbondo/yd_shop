@@ -1,7 +1,6 @@
 // Advanced analytics service for business intelligence
 import { supabase } from './supabase';
 import { errorHandler } from './errorHandler';
-
 export interface AnalyticsData {
   // User Analytics
   totalUsers: number;
@@ -9,7 +8,6 @@ export interface AnalyticsData {
   newUsersToday: number;
   usersByRole: Record<string, number>;
   userGrowthRate: number;
-
   // Vendor Analytics
   totalVendors: number;
   activeVendors: number;
@@ -26,7 +24,6 @@ export interface AnalyticsData {
     total_sales: number;
     conversion_rate: number;
   }>;
-
   // Product Analytics
   totalProducts: number;
   activeProducts: number;
@@ -42,7 +39,6 @@ export interface AnalyticsData {
     sales: number;
     revenue: number;
   }>;
-
   // Order Analytics
   totalOrders: number;
   ordersToday: number;
@@ -50,7 +46,6 @@ export interface AnalyticsData {
   averageOrderValue: number;
   orderGrowthRate: number;
   conversionRate: number;
-
   // Revenue Analytics
   totalRevenue: number;
   revenueToday: number;
@@ -65,7 +60,6 @@ export interface AnalyticsData {
     revenue: number;
     orders: number;
   }>;
-
   // Delivery Analytics
   totalDeliveries: number;
   activeDeliveries: number;
@@ -75,7 +69,6 @@ export interface AnalyticsData {
     failed: number;
   };
   averageDeliveryTime: number;
-
   // Geographic Analytics
   ordersByLocation: Array<{
     location: string;
@@ -88,17 +81,14 @@ export interface AnalyticsData {
     totalOrders: number;
   }>;
 }
-
 export class AnalyticsService {
   private static instance: AnalyticsService;
-
   static getInstance(): AnalyticsService {
     if (!AnalyticsService.instance) {
       AnalyticsService.instance = new AnalyticsService();
     }
     return AnalyticsService.instance;
   }
-
   async getComprehensiveAnalytics(): Promise<AnalyticsData | null> {
     return errorHandler.withErrorHandling(async () => {
       const [
@@ -118,7 +108,6 @@ export class AnalyticsService {
         this.getDeliveryAnalytics(),
         this.getGeographicAnalytics()
       ]);
-
       return {
         ...userAnalytics,
         ...vendorAnalytics,
@@ -130,28 +119,22 @@ export class AnalyticsService {
       };
     }, { operation: 'getComprehensiveAnalytics' });
   }
-
   private async getUserAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: users } = await supabase.from('users').select('*');
     const today = new Date().toISOString().split('T')[0];
-    
     const totalUsers = users?.length || 0;
     const activeUsers = users?.filter(u => u.is_active).length || 0;
     const newUsersToday = users?.filter(u => u.created_at.startsWith(today)).length || 0;
-    
     const usersByRole = users?.reduce((acc, user) => {
       acc[user.role] = (acc[user.role] || 0) + 1;
       return acc;
     }, {} as Record<string, number>) || {};
-
     // Calculate growth rate (last 30 days vs previous 30 days)
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
-    
     const recentUsers = users?.filter(u => u.created_at >= thirtyDaysAgo).length || 0;
     const previousUsers = users?.filter(u => u.created_at >= sixtyDaysAgo && u.created_at < thirtyDaysAgo).length || 0;
     const userGrowthRate = previousUsers > 0 ? ((recentUsers - previousUsers) / previousUsers) * 100 : 0;
-
     return {
       totalUsers,
       activeUsers,
@@ -160,15 +143,12 @@ export class AnalyticsService {
       userGrowthRate
     };
   }
-
   private async getVendorAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: vendors } = await supabase
       .from('vendor_profiles')
       .select('*, user:users(*)');
-
     const totalVendors = vendors?.length || 0;
     const activeVendors = vendors?.filter(v => v.is_verified && v.user?.is_active).length || 0;
-
     // Top vendors by revenue
     const { data: topVendorsData } = await supabase
       .from('orders')
@@ -178,7 +158,6 @@ export class AnalyticsService {
         vendor_profiles!inner(business_name)
       `)
       .eq('status', 'delivered');
-
     const vendorRevenue = topVendorsData?.reduce((acc, order) => {
       const vendorId = order.vendor_id;
       if (!acc[vendorId]) {
@@ -193,11 +172,9 @@ export class AnalyticsService {
       acc[vendorId].orders += 1;
       return acc;
     }, {} as Record<string, any>) || {};
-
     const topVendorsByRevenue = Object.values(vendorRevenue)
       .sort((a: any, b: any) => b.revenue - a.revenue)
       .slice(0, 10);
-
     // Vendor performance metrics
     const vendorPerformance = vendors?.map(vendor => ({
       vendor_id: vendor.id,
@@ -206,7 +183,6 @@ export class AnalyticsService {
       total_sales: vendor.total_sales,
       conversion_rate: vendor.total_sales > 0 ? (vendor.total_sales / (vendor.total_sales + 100)) * 100 : 0 // Mock conversion rate
     })) || [];
-
     return {
       totalVendors,
       activeVendors,
@@ -214,12 +190,10 @@ export class AnalyticsService {
       vendorPerformance
     };
   }
-
   private async getProductAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: products } = await supabase.from('products').select('*');
     const totalProducts = products?.length || 0;
     const activeProducts = products?.filter(p => p.status === 'active').length || 0;
-
     // Top selling products
     const { data: orderItems } = await supabase
       .from('order_items')
@@ -231,7 +205,6 @@ export class AnalyticsService {
         order:orders!inner(status)
       `)
       .eq('order.status', 'delivered');
-
     const productSales = orderItems?.reduce((acc, item) => {
       if (!acc[item.product_id]) {
         acc[item.product_id] = {
@@ -245,11 +218,9 @@ export class AnalyticsService {
       acc[item.product_id].revenue += item.total_price;
       return acc;
     }, {} as Record<string, any>) || {};
-
     const topSellingProducts = Object.values(productSales)
       .sort((a: any, b: any) => b.sales - a.sales)
       .slice(0, 10);
-
     // Category performance
     const { data: categoryData } = await supabase
       .from('products')
@@ -259,7 +230,6 @@ export class AnalyticsService {
         order_items!inner(quantity, total_price, order:orders!inner(status))
       `)
       .eq('order_items.order.status', 'delivered');
-
     const categoryPerformance = categoryData?.reduce((acc, product) => {
       const categoryName = product.categories.name;
       if (!acc[categoryName]) {
@@ -277,7 +247,6 @@ export class AnalyticsService {
       });
       return acc;
     }, {} as Record<string, any>) || {};
-
     return {
       totalProducts,
       activeProducts,
@@ -285,33 +254,25 @@ export class AnalyticsService {
       categoryPerformance: Object.values(categoryPerformance)
     };
   }
-
   private async getOrderAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: orders } = await supabase.from('orders').select('*');
     const today = new Date().toISOString().split('T')[0];
-
     const totalOrders = orders?.length || 0;
     const ordersToday = orders?.filter(o => o.created_at.startsWith(today)).length || 0;
-
     const ordersByStatus = orders?.reduce((acc, order) => {
       acc[order.status] = (acc[order.status] || 0) + 1;
       return acc;
     }, {} as Record<string, number>) || {};
-
     const totalRevenue = orders?.reduce((sum, order) => sum + order.total, 0) || 0;
     const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-
     // Calculate order growth rate
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
-    
     const recentOrders = orders?.filter(o => o.created_at >= thirtyDaysAgo).length || 0;
     const previousOrders = orders?.filter(o => o.created_at >= sixtyDaysAgo && o.created_at < thirtyDaysAgo).length || 0;
     const orderGrowthRate = previousOrders > 0 ? ((recentOrders - previousOrders) / previousOrders) * 100 : 0;
-
     // Mock conversion rate calculation
     const conversionRate = 15.5; // This would be calculated from actual visitor data
-
     return {
       totalOrders,
       ordersToday,
@@ -321,28 +282,23 @@ export class AnalyticsService {
       conversionRate
     };
   }
-
   private async getRevenueAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: orders } = await supabase
       .from('orders')
       .select('total, created_at, delivery_location_id, locations(district)')
       .eq('status', 'delivered');
-
     const today = new Date().toISOString().split('T')[0];
     const totalRevenue = orders?.reduce((sum, order) => sum + order.total, 0) || 0;
     const revenueToday = orders?.filter(o => o.created_at.startsWith(today))
       .reduce((sum, order) => sum + order.total, 0) || 0;
-
     // Calculate revenue growth rate
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
-    
     const recentRevenue = orders?.filter(o => o.created_at >= thirtyDaysAgo)
       .reduce((sum, order) => sum + order.total, 0) || 0;
     const previousRevenue = orders?.filter(o => o.created_at >= sixtyDaysAgo && o.created_at < thirtyDaysAgo)
       .reduce((sum, order) => sum + order.total, 0) || 0;
     const revenueGrowthRate = previousRevenue > 0 ? ((recentRevenue - previousRevenue) / previousRevenue) * 100 : 0;
-
     // Revenue by location
     const revenueByLocation = orders?.reduce((acc, order) => {
       const location = order.locations?.district || 'Unknown';
@@ -353,7 +309,6 @@ export class AnalyticsService {
       acc[location].orders += 1;
       return acc;
     }, {} as Record<string, any>) || {};
-
     // Monthly revenue (last 12 months)
     const monthlyRevenue = [];
     for (let i = 11; i >= 0; i--) {
@@ -361,17 +316,14 @@ export class AnalyticsService {
       date.setMonth(date.getMonth() - i);
       const monthStart = new Date(date.getFullYear(), date.getMonth(), 1).toISOString();
       const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0).toISOString();
-      
       const monthOrders = orders?.filter(o => o.created_at >= monthStart && o.created_at <= monthEnd) || [];
       const monthRevenue = monthOrders.reduce((sum, order) => sum + order.total, 0);
-      
       monthlyRevenue.push({
         month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
         revenue: monthRevenue,
         orders: monthOrders.length
       });
     }
-
     return {
       totalRevenue,
       revenueToday,
@@ -380,24 +332,19 @@ export class AnalyticsService {
       monthlyRevenue
     };
   }
-
   private async getDeliveryAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: deliveries } = await supabase
       .from('delivery_tracking')
       .select('*');
-
     const totalDeliveries = deliveries?.length || 0;
     const activeDeliveries = deliveries?.filter(d => ['assigned', 'picked_up', 'in_transit'].includes(d.status)).length || 0;
-
     const deliveryPerformance = {
       onTime: deliveries?.filter(d => d.status === 'delivered').length || 0,
       delayed: deliveries?.filter(d => d.status === 'failed').length || 0,
       failed: deliveries?.filter(d => d.status === 'failed').length || 0
     };
-
     // Calculate average delivery time (mock calculation)
     const averageDeliveryTime = 45; // minutes - would be calculated from actual delivery data
-
     return {
       totalDeliveries,
       activeDeliveries,
@@ -405,7 +352,6 @@ export class AnalyticsService {
       averageDeliveryTime
     };
   }
-
   private async getGeographicAnalytics(): Promise<Partial<AnalyticsData>> {
     const { data: orders } = await supabase
       .from('orders')
@@ -416,7 +362,6 @@ export class AnalyticsService {
         locations(district, province)
       `)
       .eq('status', 'delivered');
-
     // Orders by location
     const ordersByLocation = orders?.reduce((acc, order) => {
       const location = order.locations ? `${order.locations.district}, ${order.locations.province}` : 'Unknown';
@@ -427,7 +372,6 @@ export class AnalyticsService {
       acc[location].revenue += order.total;
       return acc;
     }, {} as Record<string, any>) || {};
-
     // Delivery fees by location
     const deliveryFeesByLocation = orders?.reduce((acc, order) => {
       const location = order.locations ? `${order.locations.district}, ${order.locations.province}` : 'Unknown';
@@ -439,13 +383,11 @@ export class AnalyticsService {
       acc[location].averageFee = acc[location].totalFees / acc[location].totalOrders;
       return acc;
     }, {} as Record<string, any>) || {};
-
     return {
       ordersByLocation: Object.values(ordersByLocation),
       deliveryFeesByLocation: Object.values(deliveryFeesByLocation)
     };
   }
-
   // Real-time analytics updates
   async subscribeToAnalyticsUpdates(callback: (data: Partial<AnalyticsData>) => void): Promise<void> {
     // Subscribe to orders table changes
@@ -461,7 +403,6 @@ export class AnalyticsService {
         callback({ ...orderAnalytics, ...revenueAnalytics });
       })
       .subscribe();
-
     // Subscribe to users table changes
     supabase
       .channel('analytics-users')
@@ -475,11 +416,9 @@ export class AnalyticsService {
       })
       .subscribe();
   }
-
   // Export analytics data
   async exportAnalyticsData(format: 'json' | 'csv' = 'json'): Promise<string> {
     const data = await this.getComprehensiveAnalytics();
-    
     if (format === 'json') {
       return JSON.stringify(data, null, 2);
     } else {
@@ -488,7 +427,6 @@ export class AnalyticsService {
       return csvData;
     }
   }
-
   private convertToCSV(data: any): string {
     // Simple CSV conversion - would be more sophisticated in production
     const headers = Object.keys(data).join(',');
@@ -498,5 +436,4 @@ export class AnalyticsService {
     return `${headers}\n${values}`;
   }
 }
-
 export const analyticsService = AnalyticsService.getInstance();

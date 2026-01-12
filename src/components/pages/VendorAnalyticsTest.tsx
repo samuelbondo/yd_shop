@@ -1,6 +1,5 @@
 import React from 'react';
 import { BarChart3, Package, CreditCard, TrendingUp } from 'lucide-react';
-
 export default function VendorAnalyticsTest() {
   return (
     <div className="p-6 space-y-6">
@@ -8,7 +7,6 @@ export default function VendorAnalyticsTest() {
         <h2 className="text-lg font-bold text-green-800 mb-2">✅ Enhanced Vendor Features Active!</h2>
         <p className="text-green-700">The new vendor features are successfully loaded and ready to use.</p>
       </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between mb-4">
@@ -20,7 +18,6 @@ export default function VendorAnalyticsTest() {
           <p className="text-2xl font-bold text-gray-900">2,450,000 RWF</p>
           <p className="text-gray-500 text-sm">Total Revenue</p>
         </div>
-
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
@@ -31,7 +28,6 @@ export default function VendorAnalyticsTest() {
           <p className="text-2xl font-bold text-gray-900">156</p>
           <p className="text-gray-500 text-sm">Total Orders</p>
         </div>
-
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
@@ -41,7 +37,6 @@ export default function VendorAnalyticsTest() {
           <p className="text-2xl font-bold text-gray-900">12</p>
           <p className="text-gray-500 text-sm">Total Products</p>
         </div>
-
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
@@ -52,7 +47,6 @@ export default function VendorAnalyticsTest() {
           <p className="text-gray-500 text-sm">Average Order Value</p>
         </div>
       </div>
-
       <div className="bg-white rounded-xl border p-6">
         <h3 className="text-lg font-semibold mb-4">New Features Available:</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -74,7 +68,6 @@ export default function VendorAnalyticsTest() {
           </div>
         </div>
       </div>
-
       <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
         <h4 className="font-medium text-yellow-800 mb-2">⚠️ Database Migration Required</h4>
         <p className="text-yellow-700 text-sm">

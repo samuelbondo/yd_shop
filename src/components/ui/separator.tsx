@@ -1,13 +1,10 @@
 import * as React from "react"
 import * as SeparatorPrimitive from "@radix-ui/react-separator"
-
 import { cn } from "@/lib/utils"
-
 interface SeparatorProps extends
   React.ComponentPropsWithoutRef<typeof SeparatorPrimitive.Root> {
   variant?: "default" | "muted" | "accent"
 }
-
 const Separator = React.forwardRef<
   React.ElementRef<typeof SeparatorPrimitive.Root>,
   SeparatorProps
@@ -33,5 +30,4 @@ const Separator = React.forwardRef<
   )
 )
 Separator.displayName = SeparatorPrimitive.Root.displayName
-
 export { Separator }

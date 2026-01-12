@@ -9,11 +9,9 @@ import ReviewModal from '../ui/ReviewModal';
 import ReviewDebugPanel from '../debug/ReviewDebugPanel';
 import CustomerProfile from './CustomerProfile';
 import { Package, Star, User, Heart, MapPin, CreditCard, Clock, ShoppingBag, TrendingUp, RefreshCw, Eye, Bell, ChevronRight, Gift, Zap, Award, Download, Filter, Search, Calendar, Truck, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
-
 interface CustomerDashboardProps {
   onNavigate: (page: string) => void;
 }
-
 export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
   const { user, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
@@ -36,7 +34,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
   const [reviewModal, setReviewModal] = useState<{ isOpen: boolean; product: any }>({ isOpen: false, product: null });
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-
   // Show loading while auth is loading
   if (authLoading) {
     return (
@@ -48,17 +45,14 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       </div>
     );
   }
-
   useEffect(() => {
     if (user?.role === 'customer') {
       initializeCustomerDashboard();
-      
       // Subscribe to real-time order updates
       const unsubscribe = CustomerOrderService.subscribeToOrderUpdates(user.id, (updatedOrder) => {
         // Refresh orders when status changes
         fetchRecentOrders();
         fetchCustomerStats();
-        
         // Show notification for important status changes
         const importantStatuses = ['confirmed', 'out_for_delivery', 'delivered', 'cancelled'];
         if (importantStatuses.includes(updatedOrder.status)) {
@@ -68,16 +62,12 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             'delivered': 'Your order has been delivered successfully!',
             'cancelled': 'Your order has been cancelled.'
           };
-          
           // You could show a toast notification here
-          console.log('Order status update:', statusMessages[updatedOrder.status as keyof typeof statusMessages]);
         }
       });
-      
       return unsubscribe;
     }
   }, [user, activeTab]);
-
   const initializeCustomerDashboard = async () => {
     await Promise.all([
       fetchCustomerStats(),
@@ -87,37 +77,31 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       fetchNotifications()
     ]);
   };
-
   const fetchCustomerStats = async () => {
     if (!user?.id) return;
-    
     setLoading(true);
     try {
       const [ordersData, reviewsData] = await Promise.all([
         supabase.from('orders').select('*').eq('user_id', user.id),
         supabase.from('reviews').select('*').eq('user_id', user.id)
       ]);
-
       if (ordersData.error) {
-        console.error('Error fetching orders:', sanitize.log(ordersData.error.message));
+        const errorMsg = ordersData.error?.message || 'Unknown error';
+        console.error('Error fetching orders:', sanitize.log(errorMsg));
       }
-      
       if (reviewsData.error) {
-        console.error('Error fetching reviews:', sanitize.log(reviewsData.error.message));
+        const errorMsg = reviewsData.error?.message || 'Unknown error';
+        console.error('Error fetching reviews:', sanitize.log(errorMsg));
       }
-
       const orders = ordersData.data || [];
       const totalSpent = orders.reduce((sum, order) => {
         const orderTotal = Number(order.total) || 0;
         return sum + orderTotal;
       }, 0);
-      
       const pendingOrders = orders.filter(o => 
         o.status && ['pending', 'processing', 'shipped'].includes(o.status)
       ).length;
-      
       const completedOrders = orders.filter(o => o.status === 'delivered').length;
-
       setCustomerStats({
         totalOrders: orders.length,
         pendingOrders,
@@ -141,11 +125,9 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       setLoading(false);
     }
   };
-
   const fetchRecentOrders = async () => {
     try {
       if (!user?.id) return;
-
       const result = await CustomerOrderService.getCustomerOrders(user.id);
       if (!result.error) {
         setRecentOrders(result.data);
@@ -154,11 +136,9 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       console.error('Error fetching recent orders:', sanitize.log(error?.message || 'Unknown error'));
     }
   };
-
   const fetchReviewableProducts = async () => {
     try {
       if (!user?.id) return;
-
       const result = await ReviewService.getReviewableProducts(user.id);
       if (!result.error) {
         setReviewableProducts(result.data);
@@ -167,11 +147,9 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       console.error('Error fetching reviewable products:', sanitize.log(error?.message || 'Unknown error'));
     }
   };
-
   const fetchCustomerReviews = async () => {
     try {
       if (!user?.id) return;
-
       const result = await ReviewService.getCustomerReviews(user.id);
       if (!result.error) {
         setCustomerReviews(result.data);
@@ -180,18 +158,15 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       console.error('Error fetching customer reviews:', sanitize.log(error?.message || 'Unknown error'));
     }
   };
-
   const fetchNotifications = async () => {
     try {
       if (!user?.id) return;
-
       const { data } = await supabase
         .from('notifications')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(10);
-
       setNotifications(data || []);
       const unread = data?.filter(n => !n.is_read).length || 0;
       setUnreadCount(unread);
@@ -199,7 +174,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       console.error('Error fetching notifications:', sanitize.log(error?.message || 'Unknown error'));
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -207,7 +181,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (user?.role !== 'customer' && user?.role !== 'admin') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -219,7 +192,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       </div>
     );
   }
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -230,7 +202,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Admin Notice */}
@@ -252,7 +223,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
           </div>
         </div>
       )}
-      
       {/* Modern Header */}
       <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10"></div>
@@ -282,7 +252,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
               >
                 <RefreshCw className="w-5 h-5" />
               </button>
-              
               <button
                 onClick={() => onNavigate('home')}
                 className="px-4 py-3 bg-white/20 backdrop-blur-sm rounded-xl text-white hover:bg-white/30 transition-all duration-200 hover:scale-105 flex items-center gap-2"
@@ -290,7 +259,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 <ShoppingBag className="w-5 h-5" />
                 <span className="hidden sm:inline font-medium">Shop Now</span>
               </button>
-              
               {unreadCount > 0 && (
                 <div className="relative">
                   <div className="p-3 bg-orange-500/90 backdrop-blur-sm rounded-xl">
@@ -305,7 +273,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
           </div>
         </div>
       </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Modern Tab Navigation */}
         <div className="flex gap-1 sm:gap-2 mb-8 overflow-x-auto pb-2 scrollbar-hide">
@@ -339,7 +306,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             </button>
           ))}
         </div>
-
         {activeTab === 'overview' && (
           <>
             {/* Enhanced Stats Cards with Animations */}
@@ -357,7 +323,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 <p className="text-gray-600 text-sm font-semibold">Total Orders</p>
                 <div className="mt-3 h-1 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
               </div>
-              
               <div className="group bg-white/90 backdrop-blur-sm rounded-3xl p-6 border border-white/60 hover:bg-white hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 cursor-pointer" onClick={() => setActiveTab('orders')}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-14 h-14 bg-gradient-to-br from-orange-500 via-red-500 to-pink-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
@@ -371,7 +336,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 <p className="text-gray-600 text-sm font-semibold">Active Orders</p>
                 <div className="mt-3 h-1 bg-gradient-to-r from-orange-500 to-red-500 rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
               </div>
-              
               <div className="group bg-white/90 backdrop-blur-sm rounded-3xl p-6 border border-white/60 hover:bg-white hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 cursor-pointer" onClick={() => setActiveTab('orders')}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-14 h-14 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
@@ -385,7 +349,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 <p className="text-gray-600 text-sm font-semibold">Completed</p>
                 <div className="mt-3 h-1 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
               </div>
-              
               <div className="group bg-white/90 backdrop-blur-sm rounded-3xl p-6 border border-white/60 hover:bg-white hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 cursor-pointer" onClick={() => setActiveTab('payments')}>
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-14 h-14 bg-gradient-to-br from-purple-500 via-pink-500 to-rose-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
@@ -400,7 +363,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 <div className="mt-3 h-1 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"></div>
               </div>
             </div>
-
             {/* Modern Quick Actions */}
             <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-white/50 p-6 sm:p-8 mb-8">
               <div className="flex items-center gap-3 mb-6">
@@ -420,7 +382,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                   <h3 className="font-bold text-gray-900 text-base mb-2">Continue Shopping</h3>
                   <p className="text-sm text-gray-600">Discover amazing products</p>
                 </button>
-                
                 <button 
                   onClick={() => setActiveTab('orders')}
                   className="group p-6 bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-2xl hover:from-green-100 hover:to-emerald-100 hover:border-green-200 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
@@ -431,7 +392,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                   <h3 className="font-bold text-gray-900 text-base mb-2">Track Orders</h3>
                   <p className="text-sm text-gray-600">{customerStats.pendingOrders} active orders</p>
                 </button>
-                
                 <button 
                   onClick={() => setActiveTab('reviews')}
                   className="group p-6 bg-gradient-to-br from-yellow-50 to-orange-50 border border-yellow-100 rounded-2xl hover:from-yellow-100 hover:to-orange-100 hover:border-yellow-200 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
@@ -442,7 +402,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                   <h3 className="font-bold text-gray-900 text-base mb-2">Write Reviews</h3>
                   <p className="text-sm text-gray-600">{reviewableProducts.length} products to review</p>
                 </button>
-                
                 <button 
                   onClick={() => setActiveTab('profile')}
                   className="group p-6 bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-100 rounded-2xl hover:from-purple-100 hover:to-pink-100 hover:border-purple-200 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
@@ -455,7 +414,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 </button>
               </div>
             </div>
-
             {/* Modern Recent Orders */}
             {recentOrders.length > 0 && (
               <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-white/50 p-6 sm:p-8">
@@ -509,7 +467,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             )}
           </>
         )}
-
         {activeTab === 'orders' && (
           <div className="bg-white/90 backdrop-blur-sm rounded-3xl border border-white/60 p-6 sm:p-8 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -522,7 +479,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                   <p className="text-sm text-gray-600">{recentOrders.length} total orders</p>
                 </div>
               </div>
-              
               {/* Enhanced Filters */}
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative">
@@ -535,7 +491,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                     className="pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
                   />
                 </div>
-                
                 <button
                   onClick={() => setShowFilters(!showFilters)}
                   className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors"
@@ -545,7 +500,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 </button>
               </div>
             </div>
-            
             {/* Collapsible Filters */}
             {showFilters && (
               <div className="bg-gray-50 rounded-2xl p-4 mb-6 border border-gray-200">
@@ -565,7 +519,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                       <option value="delivered">Delivered</option>
                     </select>
                   </div>
-                  
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Time Period</label>
                     <select
@@ -579,7 +532,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                       <option value="year">This Year</option>
                     </select>
                   </div>
-                  
                   <div className="flex items-end">
                     <button
                       onClick={() => {
@@ -670,7 +622,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                         </span>
                       </div>
                     </div>
-                    
                     {/* Modern Order Progress */}
                     <div className="mb-6">
                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 mb-3">
@@ -702,7 +653,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                         })}
                       </div>
                     </div>
-                    
                     {order.order_items && (
                       <div className="bg-gray-50 rounded-2xl p-4 mb-4">
                         <h4 className="font-bold text-gray-900 text-sm mb-3">Order Items</h4>
@@ -721,7 +671,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                         </div>
                       </div>
                     )}
-                    
                     {/* Delivery Info */}
                     {order.delivery_address && (
                       <div className="bg-blue-50 rounded-2xl p-4 border border-blue-100">
@@ -772,7 +721,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             )}
           </div>
         )}
-
         {activeTab === 'reviews' && (
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-white/50 p-6 sm:p-8">
             <div className="flex items-center gap-3 mb-8">
@@ -781,7 +729,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
               </div>
               <h2 className="text-2xl font-bold text-gray-900">My Reviews</h2>
             </div>
-            
             {/* Reviewable Products Section */}
             {reviewableProducts.length > 0 && (
               <div className="mb-8">
@@ -819,7 +766,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 </div>
               </div>
             )}
-            
             {/* Existing Reviews Section */}
             {customerReviews.length > 0 && (
               <div>
@@ -873,7 +819,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
                 </div>
               </div>
             )}
-            
             {/* Empty State */}
             {reviewableProducts.length === 0 && customerReviews.length === 0 && (
               <div className="text-center py-16">
@@ -886,7 +831,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             )}
           </div>
         )}
-
         {activeTab === 'payments' && (
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-white/50 p-6 sm:p-8">
             <div className="flex items-center gap-3 mb-8">
@@ -898,7 +842,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             <PaymentHistory userId={user?.id} />
           </div>
         )}
-
         {activeTab === 'notifications' && (
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-white/50 p-6 sm:p-8">
             <div className="flex items-center gap-3 mb-8">
@@ -910,7 +853,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
             <NotificationCenter notifications={notifications} onMarkRead={fetchNotifications} />
           </div>
         )}
-
         {activeTab === 'profile' && (
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl border border-white/50 p-6 sm:p-8">
             <div className="flex items-center gap-3 mb-8">
@@ -923,7 +865,6 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
           </div>
         )}
       </div>
-      
       {/* Review Modal */}
       <ReviewModal
         isOpen={reviewModal.isOpen}
@@ -938,16 +879,13 @@ export default function CustomerDashboard({ onNavigate }: CustomerDashboardProps
     </div>
   );
 }
-
 // Modern Payment History Component
 function PaymentHistory({ userId }: { userId?: string }) {
   const [payments, setPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     if (userId) fetchPayments();
   }, [userId]);
-
   const fetchPayments = async () => {
     try {
       const { data } = await supabase
@@ -958,7 +896,6 @@ function PaymentHistory({ userId }: { userId?: string }) {
         `)
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
-      
       setPayments(data || []);
     } catch (error) {
       console.error('Error fetching payments:', sanitize.log(error?.message || 'Unknown error'));
@@ -966,7 +903,6 @@ function PaymentHistory({ userId }: { userId?: string }) {
       setLoading(false);
     }
   };
-
   if (loading) {
     return (
       <div className="text-center py-12">
@@ -975,7 +911,6 @@ function PaymentHistory({ userId }: { userId?: string }) {
       </div>
     );
   }
-
   return (
     <div className="space-y-4">
       {payments.length > 0 ? (
@@ -1055,7 +990,6 @@ function PaymentHistory({ userId }: { userId?: string }) {
     </div>
   );
 }
-
 // Modern Notification Center Component
 function NotificationCenter({ notifications, onMarkRead }: { notifications: any[]; onMarkRead: () => void }) {
   const markAsRead = async (notificationId: string) => {
@@ -1069,7 +1003,6 @@ function NotificationCenter({ notifications, onMarkRead }: { notifications: any[
       console.error('Error marking notification as read:', sanitize.log(error?.message || 'Unknown error'));
     }
   };
-
   return (
     <div className="space-y-4">
       {notifications.length > 0 ? (

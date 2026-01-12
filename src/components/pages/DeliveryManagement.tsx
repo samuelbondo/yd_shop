@@ -5,7 +5,6 @@ import { notificationService } from '../../lib/notifications';
 import { EscrowService } from '../../lib/escrowService';
 import { sanitize } from '../../lib/sanitize';
 import { MapPin, Camera, CheckCircle, Clock, Package, Truck, User, Phone, DollarSign, RefreshCw, AlertCircle } from 'lucide-react';
-
 interface Delivery {
   id: string;
   order_number: string;
@@ -31,12 +30,11 @@ interface Delivery {
   vendor?: { business_name: string };
   rider?: { user: { full_name: string } };
 }
-
 interface DeliveryManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function DeliveryManagement({ onNavigate }: DeliveryManagementProps) {
+  // ✅ ALL HOOKS AT THE TOP - BEFORE ANY RETURNS
   const { user } = useAuth();
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [availableRequests, setAvailableRequests] = useState<Delivery[]>([]);
@@ -44,21 +42,20 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  
-  // Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
 
+  // ✅ EFFECTS AFTER HOOKS
   useEffect(() => {
     fetchDeliveries();
     setupRealTimeUpdates();
   }, []);
 
+  // ✅ FUNCTIONS AFTER HOOKS
   const fetchDeliveries = async () => {
     if (!user) return;
-    
     setLoading(true);
     try {
       if (user.role === 'admin') {
@@ -80,7 +77,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           `)
           .in('status', ['ready_for_pickup', 'out_for_delivery', 'delivered'])
           .order('created_at', { ascending: false });
-        
         setDeliveries(data || []);
       } else if (user.role === 'rider') {
         // Get rider profile
@@ -89,7 +85,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           .select('id')
           .eq('user_id', user.id)
           .single();
-
         if (riderProfile) {
           // Fetch assigned deliveries
           const { data: assignedDeliveries } = await supabase
@@ -109,7 +104,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
             .eq('rider_id', riderProfile.id)
             .in('status', ['ready_for_pickup', 'out_for_delivery'])
             .order('created_at', { ascending: false });
-          
           // Fetch available delivery requests (ready_for_pickup without rider)
           const { data: availableDeliveries } = await supabase
             .from('orders')
@@ -128,7 +122,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
             .eq('status', 'ready_for_pickup')
             .is('rider_id', null)
             .order('created_at', { ascending: false });
-          
           setDeliveries(assignedDeliveries || []);
           setAvailableRequests(availableDeliveries || []);
         }
@@ -139,13 +132,11 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       setLoading(false);
     }
   };
-
   const refreshData = async () => {
     setRefreshing(true);
     await fetchDeliveries();
     setRefreshing(false);
   };
-
   const setupRealTimeUpdates = () => {
     const subscription = supabase
       .channel('delivery-updates')
@@ -157,10 +148,8 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
         fetchDeliveries();
       })
       .subscribe();
-
     return () => subscription.unsubscribe();
   };
-
   const updateDeliveryStatus = async (orderId: string, newStatus: string) => {
     try {
       // Use the same RPC function as admin for consistency
@@ -169,9 +158,7 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
         new_status: newStatus,
         notes: `Status updated by rider ${user?.full_name} to ${newStatus}`
       });
-
       if (error) throw error;
-      
       // Send notification to admin and customer
       if (user?.id) {
         // Get order details for notification
@@ -180,7 +167,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           .select('order_number, customer_name, user_id')
           .eq('id', orderId)
           .single();
-
         // Notify admin
         await notificationService.sendNotification({
           user_id: 'admin',
@@ -188,14 +174,12 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           message: `Order #${orderData?.order_number} status changed to ${newStatus} by rider ${user.full_name}`,
           type: 'delivery_update'
         });
-
         // Notify customer
         if (orderData?.user_id) {
           const statusMessages = {
             'out_for_delivery': 'Your order is now out for delivery! The rider is on the way.',
             'delivered': 'Your order has been successfully delivered. Thank you for shopping with us!'
           };
-          
           await notificationService.sendNotification({
             user_id: orderData.user_id,
             title: 'Order Status Update',
@@ -204,12 +188,10 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           });
         }
       }
-      
       // Release escrow payment on delivery confirmation
       if (newStatus === 'delivered') {
         await EscrowService.releasePayment(orderId, 'delivery_confirmed');
       }
-      
       await fetchDeliveries();
       setSelectedDelivery(null);
     } catch (error) {
@@ -217,7 +199,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       alert('Error updating delivery status. Please try again.');
     }
   };
-
   const acceptDelivery = async (orderId: string) => {
     try {
       const { data: riderProfile } = await supabase
@@ -225,16 +206,12 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
         .select('id')
         .eq('user_id', user?.id)
         .single();
-
       if (!riderProfile) throw new Error('Rider profile not found');
-
       const { error } = await supabase
         .from('orders')
         .update({ rider_id: riderProfile.id })
         .eq('id', orderId);
-
       if (error) throw error;
-      
       // Notify admin of delivery acceptance
       await notificationService.sendNotification({
         user_id: 'admin',
@@ -242,14 +219,12 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
         message: `Rider ${user?.full_name} accepted delivery for order #${orderId.slice(-8)}`,
         type: 'delivery_accepted'
       });
-      
       // Notify customer of rider assignment
       const { data: orderData } = await supabase
         .from('orders')
         .select('order_number, user_id')
         .eq('id', orderId)
         .single();
-        
       if (orderData?.user_id) {
         await notificationService.sendNotification({
           user_id: orderData.user_id,
@@ -258,39 +233,30 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           type: 'rider_assigned'
         });
       }
-      
       await fetchDeliveries();
     } catch (error) {
       console.error('Error accepting delivery:', error);
       alert('Error accepting delivery. Please try again.');
     }
   };
-
   const uploadDeliveryPhoto = async (orderId: string, file: File) => {
     try {
       setUploadingPhoto(true);
-      
       const fileExt = file.name.split('.').pop();
       const fileName = `${orderId}-delivery-${Date.now()}.${fileExt}`;
       const filePath = `delivery-photos/${fileName}`;
-
       const { error: uploadError } = await supabase.storage
         .from('delivery-photos')
         .upload(filePath, file);
-
       if (uploadError) throw uploadError;
-
       const { data } = supabase.storage
         .from('delivery-photos')
         .getPublicUrl(filePath);
-
       const { error: updateError } = await supabase
         .from('orders')
         .update({ delivery_photo_url: data.publicUrl })
         .eq('id', orderId);
-
       if (updateError) throw updateError;
-      
       // Notify admin of photo upload
       await notificationService.sendNotification({
         user_id: 'admin',
@@ -298,14 +264,12 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
         message: `Rider ${user?.full_name} uploaded delivery confirmation photo for order #${orderId.slice(-8)}`,
         type: 'delivery_photo'
       });
-      
       // Notify customer of photo upload
       const { data: orderData } = await supabase
         .from('orders')
         .select('order_number, user_id')
         .eq('id', orderId)
         .single();
-        
       if (orderData?.user_id) {
         await notificationService.sendNotification({
           user_id: orderData.user_id,
@@ -314,7 +278,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           type: 'delivery_photo_customer'
         });
       }
-      
       await fetchDeliveries();
     } catch (error: any) {
       alert('Error uploading photo: ' + error.message);
@@ -334,7 +297,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
     };
     return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
-
   const getStatusIcon = (status: string) => {
     const icons = {
       pending: <Clock className="w-4 h-4" />,
@@ -347,7 +309,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
     };
     return icons[status as keyof typeof icons] || <Clock className="w-4 h-4" />;
   };
-
   const formatPrice = (price: number) => {
     if (!price || isNaN(price)) return '0 RWF';
     return new Intl.NumberFormat('en-RW', {
@@ -356,7 +317,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   // Filter and sort deliveries
   const filteredDeliveries = deliveries.filter(delivery => {
     const matchesSearch = !searchTerm || 
@@ -364,9 +324,7 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       delivery.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       delivery.customer_phone.includes(searchTerm) ||
       delivery.delivery_address.toLowerCase().includes(searchTerm.toLowerCase());
-    
     const matchesStatus = statusFilter === 'all' || delivery.status === statusFilter;
-    
     const deliveryDate = new Date(delivery.created_at);
     const now = new Date();
     const matchesDate = dateFilter === 'all' || 
@@ -374,7 +332,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       (dateFilter === 'week' && deliveryDate >= new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)) ||
       (dateFilter === 'month' && deliveryDate >= new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)) ||
       (dateFilter === 'year' && deliveryDate.getFullYear() === now.getFullYear());
-    
     return matchesSearch && matchesStatus && matchesDate;
   }).sort((a, b) => {
     switch (sortBy) {
@@ -387,7 +344,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       default: return 0;
     }
   });
-
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center">
@@ -395,7 +351,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
       </div>
     );
   }
-
   return (
     <div className="p-6">
       {/* Header */}
@@ -413,7 +368,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           Refresh
         </button>
       </div>
-
       {/* Filters */}
       <div className="bg-white rounded-lg border p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -426,7 +380,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
               className="w-full pl-3 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -437,7 +390,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
             <option value="out_for_delivery">Out for Delivery</option>
             <option value="delivered">Delivered</option>
           </select>
-          
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
@@ -449,7 +401,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
             <option value="month">Last 30 Days</option>
             <option value="year">This Year</option>
           </select>
-          
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
@@ -462,7 +413,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
             <option value="order_number">Order Number</option>
             <option value="customer">Customer Name</option>
           </select>
-          
           <button
             onClick={() => {
               setSearchTerm('');
@@ -476,7 +426,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           </button>
         </div>
       </div>
-
       {/* Available Delivery Requests */}
       {user?.role === 'rider' && availableRequests.length > 0 && (
         <div className="mb-8">
@@ -492,15 +441,14 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                         READY FOR PICKUP
                       </span>
                     </div>
-                    
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div className="flex items-center gap-2">
                         <User className="w-4 h-4 text-gray-400" />
-                        <span>{sanitize.html(request.customer_name)}</span>
+                        <span>{String(request.customer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4 text-gray-400" />
-                        <span>{sanitize.html(request.delivery_address)}</span>
+                        <span>{String(request.delivery_address || '').replace(/[<>&"']/g, '').substring(0, 200)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <DollarSign className="w-4 h-4 text-gray-400" />
@@ -508,7 +456,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                       </div>
                     </div>
                   </div>
-                  
                   <button
                     onClick={() => acceptDelivery(request.id)}
                     className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
@@ -539,33 +486,31 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                       {delivery.status.replace(/_/g, ' ').toUpperCase()}
                     </div>
                   </div>
-                  
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4 text-gray-400" />
-                      <span>{delivery.customer_name}</span>
+                      <span>{String(delivery.customer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Phone className="w-4 h-4 text-gray-400" />
-                      <span>{delivery.customer_phone}</span>
+                      <span>{String(delivery.customer_phone || '').replace(/[<>&"']/g, '').substring(0, 20)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4 text-gray-400" />
-                      <span>{delivery.delivery_address}</span>
+                      <span>{String(delivery.delivery_address || '').replace(/[<>&"']/g, '').substring(0, 200)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <DollarSign className="w-4 h-4 text-gray-400" />
                       <span className="font-semibold text-green-600">{formatPrice(delivery.total)}</span>
                     </div>
                   </div>
-
                   {/* Items Preview */}
                   <div className="mt-3">
                     <p className="text-sm text-gray-500 mb-1">Items ({delivery.items?.length || 0}):</p>
                     <div className="text-sm text-gray-700">
                       {delivery.items?.slice(0, 2).map((item, i) => (
                         <span key={i}>
-                          {item.product_name} x{item.quantity}
+                          {String(item.product_name || '').replace(/[<>&"']/g, '').substring(0, 50)} x{item.quantity}
                           {i < Math.min(delivery.items.length, 2) - 1 && ', '}
                         </span>
                       ))}
@@ -575,7 +520,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                     </div>
                   </div>
                 </div>
-
                 {/* Actions */}
                 <div className="flex flex-col gap-2 min-w-[200px]">
                   <button
@@ -585,7 +529,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                     <MapPin className="w-4 h-4" />
                     View Details
                   </button>
-                  
                   {delivery.status === 'ready_for_pickup' && (
                     <button
                       onClick={() => updateDeliveryStatus(delivery.id, 'out_for_delivery')}
@@ -594,7 +537,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                       Mark Picked Up
                     </button>
                   )}
-                  
                   {delivery.status === 'out_for_delivery' && (
                     <button
                       onClick={() => updateDeliveryStatus(delivery.id, 'delivered')}
@@ -609,7 +551,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
           ))
         )}
       </div>
-
       {/* Delivery Details Modal */}
       {selectedDelivery && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -627,7 +568,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                 ×
               </button>
             </div>
-
             <div className="p-6 space-y-6">
               {/* Status */}
               <div className="bg-gray-50 rounded-lg p-4">
@@ -637,7 +577,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                   {selectedDelivery.status.replace(/_/g, ' ').toUpperCase()}
                 </div>
               </div>
-
               {/* Customer Information */}
               <div className="bg-white border rounded-lg p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -661,7 +600,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                   )}
                 </div>
               </div>
-
               {/* Delivery Information */}
               <div className="bg-white border rounded-lg p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -681,7 +619,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                   )}
                 </div>
               </div>
-
               {/* Order Items */}
               <div className="bg-white border rounded-lg p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -720,7 +657,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                     </div>
                   ))}
                 </div>
-                
                 {/* Order Summary */}
                 <div className="mt-4 pt-4 border-t space-y-2">
                   <div className="flex justify-between text-sm">
@@ -739,7 +675,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                   </div>
                 </div>
               </div>
-
               {/* Actions */}
               <div className="flex justify-between gap-3 pt-4 border-t">
                 <button
@@ -748,7 +683,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                 >
                   Close
                 </button>
-                
                 <div className="flex gap-2">
                   {selectedDelivery.status === 'ready_for_pickup' && (
                     <button
@@ -759,7 +693,6 @@ export default function DeliveryManagement({ onNavigate }: DeliveryManagementPro
                       Mark as Picked Up
                     </button>
                   )}
-                  
                   {selectedDelivery.status === 'out_for_delivery' && (
                     <>
                       <input

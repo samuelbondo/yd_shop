@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Upload, Check, X } from 'lucide-react';
-
 interface DocumentUploadProps {
   label: string;
   accept?: string;
@@ -8,7 +7,6 @@ interface DocumentUploadProps {
   onFileSelect: (file: File | null) => void;
   required?: boolean;
 }
-
 export default function DocumentUpload({ 
   label, 
   accept = "image/*,.pdf", 
@@ -19,20 +17,15 @@ export default function DocumentUpload({
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string>('');
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     setError('');
-
     if (!selectedFile) return;
-
     if (selectedFile.size > maxSize) {
       setError('File too large (max 5MB)');
       return;
     }
-
     setUploading(true);
-    
     // Simulate upload delay
     setTimeout(() => {
       setFile(selectedFile);
@@ -40,19 +33,16 @@ export default function DocumentUpload({
       onFileSelect(selectedFile);
     }, 1000);
   };
-
   const removeFile = () => {
     setFile(null);
     setError('');
     onFileSelect(null);
   };
-
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-gray-700">
         {label} {required && '*'}
       </label>
-      
       {!file ? (
         <div className="relative">
           <input
@@ -85,7 +75,6 @@ export default function DocumentUpload({
           </button>
         </div>
       )}
-      
       {error && (
         <p className="text-sm text-red-600">{error}</p>
       )}

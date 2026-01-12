@@ -5,14 +5,12 @@ import { usePlatformSettings } from '../../contexts/PlatformSettingsContext';
 import { errorHandler } from '../../lib/errorHandler';
 import { notificationService } from '../../lib/notifications';
 import { Settings, Save, Bell, DollarSign, Truck, Shield, Database, Users, Send } from 'lucide-react';
-
 interface SystemSetting {
   id: string;
   key: string;
   value: any;
   description: string;
 }
-
 export default function SystemSettings({ onNavigate, onSendNotification }: any) {
   const { user } = useAuth();
   const { refreshSettings } = usePlatformSettings();
@@ -21,18 +19,15 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
   const [showNotificationForm, setShowNotificationForm] = useState(false);
-
   useEffect(() => {
     fetchSettings();
   }, []);
-
   const fetchSettings = async () => {
     try {
       const { data } = await supabase
         .from('system_settings')
         .select('*')
         .order('key');
-      
       setSettings(data || []);
     } catch (error) {
       await errorHandler.handleApiError(error, 'fetchSettings');
@@ -40,7 +35,6 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
       setLoading(false);
     }
   };
-
   const updateSetting = async (key: string, value: any) => {
     setSaving(true);
     try {
@@ -54,9 +48,7 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
         }, {
           onConflict: 'key'
         });
-
       if (error) throw error;
-      
       // Update local state
       setSettings(prev => {
         const existing = prev.find(s => s.key === key);
@@ -66,12 +58,10 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
           return [...prev, { id: key, key, value, description: '' }];
         }
       });
-      
       // Refresh platform settings context
       if (key === 'platform_settings' || key === 'banner_settings') {
         refreshSettings();
       }
-      
       alert('Settings saved successfully!');
     } catch (error) {
       console.error('Error saving settings:', error);
@@ -80,15 +70,12 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
       setSaving(false);
     }
   };
-
   const getSetting = (key: string) => {
     return settings.find(s => s.key === key)?.value || {};
   };
-
   if (loading) {
     return <div className="p-6">Loading settings...</div>;
   }
-
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -101,7 +88,6 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
           Send System Notification
         </button>
       </div>
-
       <div className="flex gap-6">
         {/* Sidebar */}
         <div className="w-64 bg-white rounded-lg border p-4">
@@ -131,7 +117,6 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
             ))}
           </nav>
         </div>
-
         {/* Content */}
         <div className="flex-1 bg-white rounded-lg border p-6">
           {activeTab === 'general' && (
@@ -141,11 +126,9 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
               saving={saving}
             />
           )}
-          
           {activeTab === 'notifications' && (
             <NotificationSettings />
           )}
-          
           {activeTab === 'banner' && (
             <BannerSettings 
               settings={getSetting('banner_settings')}
@@ -153,7 +136,6 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
               saving={saving}
             />
           )}
-          
           {activeTab === 'payments' && (
             <PaymentSettings 
               settings={getSetting('momo_payment_info')}
@@ -161,7 +143,6 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
               saving={saving}
             />
           )}
-          
           {activeTab === 'delivery' && (
             <DeliverySettings 
               settings={getSetting('delivery_settings')}
@@ -169,21 +150,17 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
               saving={saving}
             />
           )}
-          
           {activeTab === 'security' && (
             <SecuritySettings />
           )}
-          
           {activeTab === 'database' && (
             <DatabaseSettings />
           )}
-          
           {activeTab === 'users' && (
             <UserManagementSettings />
           )}
         </div>
       </div>
-      
       {/* Notification Form Modal */}
       {showNotificationForm && (
         <NotificationModal onClose={() => setShowNotificationForm(false)} />
@@ -191,7 +168,6 @@ export default function SystemSettings({ onNavigate, onSendNotification }: any) 
     </div>
   );
 }
-
 function BannerSettings({ settings, onUpdate, saving }: any) {
   const [formData, setFormData] = useState({
     show_banner: true,
@@ -211,7 +187,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
   });
   const [activeSlide, setActiveSlide] = useState(0);
   const [uploading, setUploading] = useState(false);
-
   const addSlide = () => {
     const newSlide = {
       id: Date.now().toString(),
@@ -227,44 +202,35 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
     });
     setActiveSlide(formData.slides.length);
   };
-
   const removeSlide = (index: number) => {
     if (formData.slides.length <= 1) return;
     const newSlides = formData.slides.filter((_, i) => i !== index);
     setFormData({ ...formData, slides: newSlides });
     setActiveSlide(Math.max(0, activeSlide - 1));
   };
-
   const updateSlide = (index: number, field: string, value: string) => {
     const newSlides = [...formData.slides];
     newSlides[index] = { ...newSlides[index], [field]: value };
     setFormData({ ...formData, slides: newSlides });
   };
-
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, slideIndex: number) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
     if (file.size > 5 * 1024 * 1024) {
       alert('Image too large (max 5MB)');
       return;
     }
-    
     setUploading(true);
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `banner-${Date.now()}.${fileExt}`;
-      
       const { data, error } = await supabase.storage
         .from('user-avatars')
         .upload(`banners/${fileName}`, file);
-      
       if (error) throw error;
-      
       const { data: { publicUrl } } = supabase.storage
         .from('user-avatars')
         .getPublicUrl(`banners/${fileName}`);
-      
       updateSlide(slideIndex, 'background_image', publicUrl);
     } catch (error) {
       alert('Failed to upload image');
@@ -272,14 +238,11 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
       setUploading(false);
     }
   };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdate(formData);
   };
-
   const currentSlide = formData.slides[activeSlide] || formData.slides[0];
-
   return (
     <div>
       <h2 className="text-xl font-bold mb-4">Home Banner Slideshow</h2>
@@ -320,7 +283,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
             </div>
           </div>
         </div>
-
         {/* Slide Management */}
         <div>
           <div className="flex items-center justify-between mb-4">
@@ -333,7 +295,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
               Add Slide
             </button>
           </div>
-          
           {/* Slide Tabs */}
           <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
             {formData.slides.map((slide, index) => (
@@ -357,7 +318,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
               </button>
             ))}
           </div>
-
           {/* Current Slide Editor */}
           {currentSlide && (
             <div className="border rounded-lg p-4">
@@ -373,7 +333,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
                   </button>
                 )}
               </div>
-              
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Title</label>
@@ -394,7 +353,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
                   />
                 </div>
               </div>
-              
               <div className="mt-4">
                 <label className="block text-sm font-medium mb-1">Subtitle</label>
                 <textarea
@@ -403,7 +361,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
                   className="w-full border rounded px-3 py-2 h-20"
                 />
               </div>
-              
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Background Image</label>
@@ -466,24 +423,25 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
             </div>
           )}
         </div>
-
         {/* Preview */}
         <div className="border rounded-lg p-4 bg-gray-50">
           <h4 className="font-medium mb-2">Preview:</h4>
           <div className="relative w-full h-32 sm:h-40 md:h-48 lg:h-56 rounded-lg overflow-hidden">
             {/* Background Image */}
-            <div 
-              className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-              style={{ 
-                backgroundImage: currentSlide?.background_image 
-                  ? `url(${currentSlide.background_image})` 
-                  : 'linear-gradient(135deg, #3B82F6, #1D4ED8)'
+            <div
+              className="absolute inset-0 bg-center bg-no-repeat"
+              style={{
+                backgroundImage: currentSlide?.background_image
+                  ? `url(${currentSlide.background_image})`
+                  : 'linear-gradient(135deg, #3B82F6, #1D4ED8)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundAttachment: 'scroll'
               }}
             >
               {/* Overlay */}
               <div className="absolute inset-0 bg-black/30"></div>
             </div>
-            
             {/* Content */}
             <div className="relative h-full flex items-center justify-center z-10">
               <div className="text-center max-w-md mx-auto px-4">
@@ -507,7 +465,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
                 </button>
               </div>
             </div>
-            
             {/* Preview Navigation Dots */}
             {formData.slides.length > 1 && (
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
@@ -522,7 +479,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
               </div>
             )}
           </div>
-          
           {/* Preview Info */}
           <div className="mt-3 text-xs text-gray-500 space-y-1">
             <div className="flex flex-wrap gap-4">
@@ -533,7 +489,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
             <p className="text-gray-400">Preview shows how the banner will appear on your website</p>
           </div>
         </div>
-        
         <button
           type="submit"
           disabled={saving || uploading}
@@ -546,7 +501,6 @@ function BannerSettings({ settings, onUpdate, saving }: any) {
     </div>
   );
 }
-
 function GeneralSettings({ settings, onUpdate, saving }: any) {
   const [formData, setFormData] = useState({
     platform_name: 'Young Devs Market',
@@ -556,12 +510,10 @@ function GeneralSettings({ settings, onUpdate, saving }: any) {
     maintenance_mode: false,
     ...settings
   });
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdate(formData);
   };
-
   return (
     <div>
       <h2 className="text-xl font-bold mb-4">General Settings</h2>
@@ -575,7 +527,6 @@ function GeneralSettings({ settings, onUpdate, saving }: any) {
             className="w-full border rounded-lg px-3 py-2"
           />
         </div>
-        
         <div>
           <label className="block text-sm font-medium mb-1">Description</label>
           <textarea
@@ -584,7 +535,6 @@ function GeneralSettings({ settings, onUpdate, saving }: any) {
             className="w-full border rounded-lg px-3 py-2 h-20"
           />
         </div>
-        
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">Support Email</label>
@@ -605,7 +555,6 @@ function GeneralSettings({ settings, onUpdate, saving }: any) {
             />
           </div>
         </div>
-        
         <div className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -615,7 +564,6 @@ function GeneralSettings({ settings, onUpdate, saving }: any) {
           />
           <label htmlFor="maintenance" className="text-sm">Enable Maintenance Mode</label>
         </div>
-        
         <button
           type="submit"
           disabled={saving}
@@ -628,7 +576,6 @@ function GeneralSettings({ settings, onUpdate, saving }: any) {
     </div>
   );
 }
-
 function PaymentSettings({ settings, onUpdate, saving }: any) {
   const [formData, setFormData] = useState({
     mtn_number: '0788000000',
@@ -638,12 +585,10 @@ function PaymentSettings({ settings, onUpdate, saving }: any) {
     commission_rate: 5,
     ...settings
   });
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdate(formData);
   };
-
   return (
     <div>
       <h2 className="text-xl font-bold mb-4">Payment Settings</h2>
@@ -668,7 +613,6 @@ function PaymentSettings({ settings, onUpdate, saving }: any) {
             />
           </div>
         </div>
-        
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">Airtel Number</label>
@@ -689,7 +633,6 @@ function PaymentSettings({ settings, onUpdate, saving }: any) {
             />
           </div>
         </div>
-        
         <div>
           <label className="block text-sm font-medium mb-1">Commission Rate (%)</label>
           <input
@@ -702,7 +645,6 @@ function PaymentSettings({ settings, onUpdate, saving }: any) {
             className="w-full border rounded-lg px-3 py-2"
           />
         </div>
-        
         <button
           type="submit"
           disabled={saving}
@@ -715,7 +657,6 @@ function PaymentSettings({ settings, onUpdate, saving }: any) {
     </div>
   );
 }
-
 function DeliverySettings({ settings, onUpdate, saving }: any) {
   const [formData, setFormData] = useState({
     min_order_free_delivery: 50000,
@@ -724,12 +665,10 @@ function DeliverySettings({ settings, onUpdate, saving }: any) {
     express_delivery_time: 2,
     ...settings
   });
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdate(formData);
   };
-
   return (
     <div>
       <h2 className="text-xl font-bold mb-4">Delivery Settings</h2>
@@ -743,7 +682,6 @@ function DeliverySettings({ settings, onUpdate, saving }: any) {
             className="w-full border rounded-lg px-3 py-2"
           />
         </div>
-        
         <div>
           <label className="block text-sm font-medium mb-1">Express Delivery Fee (RWF)</label>
           <input
@@ -753,7 +691,6 @@ function DeliverySettings({ settings, onUpdate, saving }: any) {
             className="w-full border rounded-lg px-3 py-2"
           />
         </div>
-        
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">Standard Delivery Time (hours)</label>
@@ -774,7 +711,6 @@ function DeliverySettings({ settings, onUpdate, saving }: any) {
             />
           </div>
         </div>
-        
         <button
           type="submit"
           disabled={saving}
@@ -787,7 +723,6 @@ function DeliverySettings({ settings, onUpdate, saving }: any) {
     </div>
   );
 }
-
 function SecuritySettings() {
   return (
     <div>
@@ -797,7 +732,6 @@ function SecuritySettings() {
           <h3 className="font-medium text-green-800">Security Status: Good</h3>
           <p className="text-sm text-green-600 mt-1">All security measures are active</p>
         </div>
-        
         <div className="grid grid-cols-2 gap-4">
           <div className="p-4 border rounded-lg">
             <h4 className="font-medium">Two-Factor Authentication</h4>
@@ -806,7 +740,6 @@ function SecuritySettings() {
               Configure
             </button>
           </div>
-          
           <div className="p-4 border rounded-lg">
             <h4 className="font-medium">Session Management</h4>
             <p className="text-sm text-gray-600 mt-1">Control user sessions</p>
@@ -819,7 +752,6 @@ function SecuritySettings() {
     </div>
   );
 }
-
 function DatabaseSettings() {
   return (
     <div>
@@ -829,20 +761,17 @@ function DatabaseSettings() {
           <h3 className="font-medium text-blue-800">Database Health: Excellent</h3>
           <p className="text-sm text-blue-600 mt-1">All connections stable</p>
         </div>
-        
         <div className="grid grid-cols-3 gap-4">
           <div className="p-4 border rounded-lg text-center">
             <h4 className="font-medium">Backup Status</h4>
             <p className="text-2xl font-bold text-green-600 mt-2">✓</p>
             <p className="text-sm text-gray-600">Last: 2 hours ago</p>
           </div>
-          
           <div className="p-4 border rounded-lg text-center">
             <h4 className="font-medium">Storage Used</h4>
             <p className="text-2xl font-bold text-blue-600 mt-2">45%</p>
             <p className="text-sm text-gray-600">2.3GB / 5GB</p>
           </div>
-          
           <div className="p-4 border rounded-lg text-center">
             <h4 className="font-medium">Active Connections</h4>
             <p className="text-2xl font-bold text-orange-600 mt-2">12</p>
@@ -853,7 +782,6 @@ function DatabaseSettings() {
     </div>
   );
 }
-
 function UserManagementSettings() {
   return (
     <div>
@@ -873,7 +801,6 @@ function UserManagementSettings() {
               </label>
             </div>
           </div>
-          
           <div className="p-4 border rounded-lg">
             <h4 className="font-medium">Account Policies</h4>
             <div className="mt-2 space-y-2">
@@ -892,16 +819,13 @@ function UserManagementSettings() {
     </div>
   );
 }
-
 function NotificationSettings() {
   const [sentNotifications, setSentNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingNotification, setEditingNotification] = useState<any>(null);
-
   useEffect(() => {
     fetchSentNotifications();
   }, []);
-
   const fetchSentNotifications = async () => {
     try {
       const { data } = await supabase
@@ -912,7 +836,6 @@ function NotificationSettings() {
         `)
         .eq('type', 'system')
         .order('created_at', { ascending: false });
-      
       setSentNotifications(data || []);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
@@ -920,10 +843,8 @@ function NotificationSettings() {
       setLoading(false);
     }
   };
-
   const deleteNotification = async (id: string) => {
     if (!confirm('Delete this notification?')) return;
-    
     try {
       await supabase.from('notifications').delete().eq('id', id);
       setSentNotifications(prev => prev.filter(n => n.id !== id));
@@ -931,7 +852,6 @@ function NotificationSettings() {
       alert('Failed to delete notification');
     }
   };
-
   const updateNotification = async (id: string, updates: any) => {
     try {
       await supabase.from('notifications').update(updates).eq('id', id);
@@ -941,22 +861,18 @@ function NotificationSettings() {
       alert('Failed to update notification');
     }
   };
-
   return (
     <div>
       <h2 className="text-xl font-bold mb-4">Notification Management</h2>
-      
       <div className="space-y-6">
         <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
           <h3 className="font-medium text-blue-800">Send Custom Notifications</h3>
           <p className="text-sm text-blue-600 mt-1">Use the "Send System Notification" button above to compose and send custom messages to users.</p>
         </div>
-        
         <div className="bg-white border rounded-lg">
           <div className="p-4 border-b">
             <h3 className="font-medium">Sent Notifications ({sentNotifications.length})</h3>
           </div>
-          
           {loading ? (
             <div className="p-8 text-center text-gray-500">Loading...</div>
           ) : sentNotifications.length > 0 ? (
@@ -1009,11 +925,9 @@ function NotificationSettings() {
     </div>
   );
 }
-
 function EditNotificationForm({ notification, onSave, onCancel }: any) {
   const [title, setTitle] = useState(notification.title);
   const [message, setMessage] = useState(notification.message);
-
   const handleSave = () => {
     if (!title.trim() || !message.trim()) {
       alert('Title and message are required');
@@ -1021,7 +935,6 @@ function EditNotificationForm({ notification, onSave, onCancel }: any) {
     }
     onSave({ title, message });
   };
-
   return (
     <div className="space-y-4">
       <div>
@@ -1033,7 +946,6 @@ function EditNotificationForm({ notification, onSave, onCancel }: any) {
           className="w-full border rounded-lg px-3 py-2"
         />
       </div>
-      
       <div>
         <label className="block text-sm font-medium mb-1">Message</label>
         <textarea
@@ -1042,7 +954,6 @@ function EditNotificationForm({ notification, onSave, onCancel }: any) {
           className="w-full border rounded-lg px-3 py-2 h-20"
         />
       </div>
-      
       <div className="flex gap-2">
         <button
           onClick={handleSave}
@@ -1060,7 +971,6 @@ function EditNotificationForm({ notification, onSave, onCancel }: any) {
     </div>
   );
 }
-
 function NotificationModal({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -1068,13 +978,11 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
   const [specificUserId, setSpecificUserId] = useState('');
   const [users, setUsers] = useState<any[]>([]);
   const [sending, setSending] = useState(false);
-
   useEffect(() => {
     if (targetType === 'specific') {
       fetchUsers();
     }
   }, [targetType]);
-
   const fetchUsers = async () => {
     try {
       const { data } = await supabase.from('users').select('id, full_name, email, role').order('full_name');
@@ -1083,19 +991,16 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
       console.error('Failed to fetch users:', error);
     }
   };
-
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !message.trim()) {
       alert('Please fill in both title and message');
       return;
     }
-
     if (targetType === 'specific' && !specificUserId) {
       alert('Please select a specific user');
       return;
     }
-
     setSending(true);
     try {
       if (targetType === 'specific') {
@@ -1116,12 +1021,10 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
       setSending(false);
     }
   };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-6 w-full max-w-md">
         <h2 className="text-xl font-bold mb-4">Send System Notification</h2>
-        
         <form onSubmit={handleSend} className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Title</label>
@@ -1134,7 +1037,6 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
               required
             />
           </div>
-          
           <div>
             <label className="block text-sm font-medium mb-1">Message</label>
             <textarea
@@ -1145,7 +1047,6 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
               required
             />
           </div>
-          
           <div>
             <label className="block text-sm font-medium mb-1">Target Audience</label>
             <select
@@ -1159,7 +1060,6 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
               <option value="customer">Customers Only</option>
               <option value="specific">Specific User</option>
             </select>
-            
             {targetType === 'specific' && (
               <select
                 value={specificUserId}
@@ -1176,7 +1076,6 @@ function NotificationModal({ onClose }: { onClose: () => void }) {
               </select>
             )}
           </div>
-          
           <div className="flex gap-2 pt-4">
             <button
               type="submit"

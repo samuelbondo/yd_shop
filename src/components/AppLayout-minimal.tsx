@@ -7,15 +7,16 @@ import SimpleHome from './pages/SimpleHome';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 function AppContent() {
   const [currentPage, setCurrentPage] = useState('home');
-
   const handleNavigate = (page: string) => {
     setCurrentPage(page);
   };
-
   const handleViewProduct = (product: any) => {
-    console.log('View product:', product);
+    // If logging is needed, sanitize the product data:
+    // const sanitizedProduct = typeof product === 'object' && product !== null
+    //   ? { id: product.id, name: String(product.name || '').substring(0, 100) }
+    //   : String(product).substring(0, 100);
+    // console.log('Viewing product:', sanitizedProduct);
   };
-
   const renderPage = () => {
     switch (currentPage) {
       case 'forgot-password':
@@ -24,14 +25,12 @@ function AppContent() {
         return <SimpleHome onViewProduct={handleViewProduct} onNavigate={handleNavigate} />;
     }
   };
-
   return (
     <div className="min-h-screen">
       {renderPage()}
     </div>
   );
 }
-
 export default function AppLayout() {
   return (
     <AuthProvider>

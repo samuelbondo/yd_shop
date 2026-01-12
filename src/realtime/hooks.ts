@@ -1,23 +1,22 @@
 import { useRealtime } from '@/hooks/useRealtime'
 import { realtimeFlags } from './realtimeFlags'
-
 // Cart Realtime Hook - wraps authoritative useRealtime
 export function useCartRealtime<T>(
   onInsert?: (item: T) => void,
   onUpdate?: (item: T) => void,
   onDelete?: (item: T) => void,
-  filter?: string
+  filter?: string,
+  enabled?: boolean
 ) {
   useRealtime<T>({
     table: 'cart_items',
-    enabled: realtimeFlags.cart,
+    enabled: enabled !== undefined ? enabled && realtimeFlags.cart : realtimeFlags.cart,
     onInsert,
     onUpdate,
     onDelete,
     filter
   })
 }
-
 // Cart State Hook
 export function useCartsRealtime<T>(
   onUpdate?: (cart: T) => void,
@@ -30,7 +29,6 @@ export function useCartsRealtime<T>(
     filter
   })
 }
-
 // Orders Hook
 export function useOrdersRealtime<T>(
   onInsert?: (order: T) => void,
@@ -45,7 +43,6 @@ export function useOrdersRealtime<T>(
     filter
   })
 }
-
 // Order Items Hook
 export function useOrderItemsRealtime<T>(
   onInsert?: (item: T) => void,
@@ -60,7 +57,6 @@ export function useOrderItemsRealtime<T>(
     filter
   })
 }
-
 // Order Status History Hook
 export function useOrderStatusRealtime<T>(
   onInsert?: (status: T) => void,
@@ -73,7 +69,6 @@ export function useOrderStatusRealtime<T>(
     filter
   })
 }
-
 // Notifications Hook
 export function useNotificationsRealtime<T>(
   onInsert?: (notification: T) => void,
@@ -88,7 +83,6 @@ export function useNotificationsRealtime<T>(
     filter
   })
 }
-
 // Wishlists Hook
 export function useWishlistsRealtime<T>(
   onInsert?: (item: T) => void,
@@ -103,7 +97,6 @@ export function useWishlistsRealtime<T>(
     filter
   })
 }
-
 // Products Hook (throttled)
 export function useProductsRealtime<T>(
   onUpdate?: (product: T) => void,
@@ -116,7 +109,6 @@ export function useProductsRealtime<T>(
     filter
   })
 }
-
 // Product Variants Hook (throttled)
 export function useProductVariantsRealtime<T>(
   onUpdate?: (variant: T) => void,
@@ -129,7 +121,6 @@ export function useProductVariantsRealtime<T>(
     filter
   })
 }
-
 // Product Images Hook
 export function useProductImagesRealtime<T>(
   onInsert?: (image: T) => void,
@@ -144,7 +135,6 @@ export function useProductImagesRealtime<T>(
     filter
   })
 }
-
 // Categories Hook
 export function useCategoriesRealtime<T>(
   onUpdate?: (category: T) => void,
@@ -157,7 +147,6 @@ export function useCategoriesRealtime<T>(
     filter
   })
 }
-
 // Delivery Tracking Hook (heavily throttled)
 export function useDeliveryRealtime<T>(
   onInsert?: (tracking: T) => void,
@@ -172,7 +161,6 @@ export function useDeliveryRealtime<T>(
     filter
   })
 }
-
 // Vendor Profiles Hook
 export function useVendorProfilesRealtime<T>(
   onUpdate?: (profile: T) => void,
@@ -185,7 +173,6 @@ export function useVendorProfilesRealtime<T>(
     filter
   })
 }
-
 // Vendor Applications Hook
 export function useVendorApplicationsRealtime<T>(
   onUpdate?: (application: T) => void,
@@ -198,7 +185,6 @@ export function useVendorApplicationsRealtime<T>(
     filter
   })
 }
-
 // Rider Profiles Hook
 export function useRiderProfilesRealtime<T>(
   onUpdate?: (profile: T) => void,
@@ -211,7 +197,6 @@ export function useRiderProfilesRealtime<T>(
     filter
   })
 }
-
 // Rider Applications Hook
 export function useRiderApplicationsRealtime<T>(
   onUpdate?: (application: T) => void,

@@ -3,22 +3,18 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ReviewService } from '../../lib/reviewService';
 import { Star, Eye, EyeOff, Trash2, Filter, RefreshCw, MessageSquare, User, Package } from 'lucide-react';
-
 interface ReviewManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function ReviewManagement({ onNavigate }: ReviewManagementProps) {
   const { user } = useAuth();
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
-
   useEffect(() => {
     fetchReviews();
   }, [filter]);
-
   const fetchReviews = async () => {
     setLoading(true);
     try {
@@ -28,10 +24,8 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
         const filters: any = {};
         if (filter === 'approved') filters.is_approved = true;
         if (filter === 'pending') filters.is_approved = false;
-        
         result = await ReviewService.getAllReviews(filters);
       } catch (error) {
-        console.log('Service failed, using direct query');
         // Fallback to direct query
         const { data, error: directError } = await supabase
           .from('reviews')
@@ -42,16 +36,12 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
             vendor_profiles(business_name)
           `)
           .order('created_at', { ascending: false });
-        
         if (directError) throw directError;
-        
         let filteredData = data || [];
         if (filter === 'approved') filteredData = filteredData.filter(r => r.is_approved);
         if (filter === 'pending') filteredData = filteredData.filter(r => !r.is_approved);
-        
         result = { data: filteredData, error: null };
       }
-      
       if (!result.error) {
         setReviews(result.data || []);
       } else {
@@ -64,7 +54,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
       setLoading(false);
     }
   };
-
   const handleStatusUpdate = async (reviewId: string, isApproved: boolean) => {
     try {
       // Try RPC function first, fallback to direct update
@@ -76,22 +65,17 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
           admin_id: user?.id,
           reason: isApproved ? null : 'Review did not meet community guidelines'
         });
-        
         if (!error) success = true;
       } catch (rpcError) {
-        console.log('RPC failed, using direct update');
       }
-      
       // Fallback to direct update
       if (!success) {
         const { error } = await supabase
           .from('reviews')
           .update({ is_approved: isApproved })
           .eq('id', reviewId);
-        
         if (error) throw error;
       }
-      
       setReviews(prev => prev.map(review => 
         review.id === reviewId ? { ...review, is_approved: isApproved } : review
       ));
@@ -100,12 +84,10 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
       alert('Failed to update review status');
     }
   };
-
   const handleDelete = async (reviewId: string) => {
     if (!confirm('Are you sure you want to delete this review? This action cannot be undone.')) {
       return;
     }
-
     try {
       const { error } = await ReviewService.deleteReview(reviewId);
       if (!error) {
@@ -117,17 +99,14 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
       alert('Failed to delete review');
     }
   };
-
   const refreshData = async () => {
     setRefreshing(true);
     await fetchReviews();
     setRefreshing(false);
   };
-
   const getStatusColor = (isApproved: boolean) => {
     return isApproved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
   };
-
   if (loading) {
     return (
       <div className="p-6">
@@ -138,7 +117,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
       </div>
     );
   }
-
   return (
     <div className="p-6">
       {/* Header */}
@@ -156,7 +134,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
           Refresh
         </button>
       </div>
-
       {/* Filters */}
       <div className="bg-white rounded-lg border p-4 mb-6">
         <div className="flex items-center gap-4">
@@ -183,7 +160,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
           </div>
         </div>
       </div>
-
       {/* Reviews List */}
       {reviews.length > 0 ? (
         <div className="space-y-4">
@@ -203,7 +179,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
                   {review.is_approved ? 'Approved' : 'Pending'}
                 </span>
               </div>
-
               <div className="mb-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Package className="w-4 h-4 text-gray-400" />
@@ -211,7 +186,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
                   <span className="text-gray-400">•</span>
                   <span className="text-gray-600">{review.vendor_profiles?.business_name}</span>
                 </div>
-                
                 <div className="flex items-center gap-2 mb-3">
                   <div className="flex">
                     {[...Array(5)].map((_, i) => (
@@ -230,16 +204,13 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
                     </span>
                   )}
                 </div>
-
                 {review.title && (
                   <h4 className="font-semibold text-gray-900 mb-2">{review.title}</h4>
                 )}
-                
                 {review.comment && (
                   <p className="text-gray-600 leading-relaxed">{review.comment}</p>
                 )}
               </div>
-
               <div className="flex items-center gap-2 pt-4 border-t">
                 {!review.is_approved ? (
                   <button
@@ -258,7 +229,6 @@ export default function ReviewManagement({ onNavigate }: ReviewManagementProps) 
                     Unapprove
                   </button>
                 )}
-                
                 <button
                   onClick={() => handleDelete(review.id)}
                   className="px-3 py-1.5 bg-red-600 text-white rounded text-sm hover:bg-red-700 flex items-center gap-1"

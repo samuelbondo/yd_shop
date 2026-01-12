@@ -1,5 +1,4 @@
 type Role = 'user' | 'vendor' | 'admin' | 'rider'
-
 const ROLE_PERMISSIONS: Record<Role, string[]> = {
   user: [
     'cart_items',
@@ -34,12 +33,10 @@ const ROLE_PERMISSIONS: Record<Role, string[]> = {
     '*' // admins can see everything
   ]
 }
-
 export function canSubscribe(role: Role, table: string): boolean {
   const permissions = ROLE_PERMISSIONS[role]
   if (!permissions) {
     return false
   }
-  
   return permissions.includes('*') || permissions.includes(table)
 }

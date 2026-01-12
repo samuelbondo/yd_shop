@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Plus, Edit, Trash2, X, Search, Eye, EyeOff, RefreshCw } from 'lucide-react';
-
 interface Category {
   id: string;
   name: string;
@@ -12,11 +11,9 @@ interface Category {
   is_active: boolean;
   sort_order: number;
 }
-
 interface CategoryManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function CategoryManagement({ onNavigate }: CategoryManagementProps) {
   const { user } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -25,7 +22,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -33,7 +29,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
     is_active: true,
     sort_order: 0
   });
-
   const fetchCategories = useCallback(async () => {
     setLoading(true);
     try {
@@ -41,7 +36,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
         .from('categories')
         .select('*')
         .order('sort_order');
-      
       if (error) throw error;
       setCategories(data || []);
     } catch (error) {
@@ -50,23 +44,19 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
       setLoading(false);
     }
   }, []);
-
   const refreshData = async () => {
     setRefreshing(true);
     await fetchCategories();
     setRefreshing(false);
   };
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchCategories();
     }
   }, [fetchCategories, user]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (user?.role !== 'admin') return;
-
     try {
       const categoryData = {
         name: formData.name,
@@ -76,22 +66,18 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
         is_active: formData.is_active,
         sort_order: formData.sort_order
       };
-
       if (editingCategory) {
         const { error } = await supabase
           .from('categories')
           .update(categoryData)
           .eq('id', editingCategory.id);
-        
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('categories')
           .insert(categoryData);
-        
         if (error) throw error;
       }
-
       resetForm();
       await fetchCategories();
     } catch (error) {
@@ -99,7 +85,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
       alert('Error saving category. Please try again.');
     }
   };
-
   const resetForm = () => {
     setFormData({
       name: '',
@@ -111,7 +96,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
     setEditingCategory(null);
     setShowForm(false);
   };
-
   const handleEdit = (category: Category) => {
     setFormData({
       name: category.name,
@@ -123,18 +107,15 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
     setEditingCategory(category);
     setShowForm(true);
   };
-
   const handleDelete = async (categoryId: string) => {
     if (!confirm('Are you sure you want to delete this category? This action cannot be undone.')) {
       return;
     }
-
     try {
       const { error } = await supabase
         .from('categories')
         .delete()
         .eq('id', categoryId);
-      
       if (error) throw error;
       await fetchCategories();
     } catch (error) {
@@ -142,14 +123,12 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
       alert('Error deleting category. Please try again.');
     }
   };
-
   const toggleCategoryStatus = async (categoryId: string, currentStatus: boolean) => {
     try {
       const { error } = await supabase
         .from('categories')
         .update({ is_active: !currentStatus })
         .eq('id', categoryId);
-      
       if (error) throw error;
       await fetchCategories();
     } catch (error) {
@@ -157,20 +136,16 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
       alert('Error updating category status. Please try again.');
     }
   };
-
   const filteredCategories = categories.filter(category =>
     category.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     category.description?.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin role required.</div>;
   }
-
   if (loading) {
     return <div className="p-6 flex items-center justify-center"><div className="text-lg">Loading categories...</div></div>;
   }
-
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
@@ -193,7 +168,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
           </button>
         </div>
       </div>
-
       <div className="mb-6">
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -206,7 +180,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
           />
         </div>
       </div>
-
       {showForm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-md">
@@ -218,7 +191,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                 <X className="w-6 h-6" />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Category Name *</label>
@@ -230,7 +202,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                   required
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium mb-1">Description</label>
                 <textarea
@@ -240,7 +211,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                   placeholder="Category description..."
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium mb-1">Icon</label>
                 <input
@@ -251,7 +221,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                   placeholder="e.g., smartphone, shirt, home"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium mb-1">Sort Order</label>
                 <input
@@ -261,7 +230,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                   className="w-full border rounded-lg px-3 py-2"
                 />
               </div>
-
               <div className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -272,7 +240,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                 />
                 <label htmlFor="is_active" className="text-sm font-medium">Active</label>
               </div>
-
               <div className="flex gap-4">
                 <button
                   type="submit"
@@ -292,7 +259,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
           </div>
         </div>
       )}
-
       <div className="grid gap-4">
         {filteredCategories.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
@@ -327,7 +293,6 @@ export default function CategoryManagement({ onNavigate }: CategoryManagementPro
                     </div>
                   </div>
                 </div>
-                
                 <div className="flex gap-2">
                   <button
                     onClick={() => toggleCategoryStatus(category.id, category.is_active)}

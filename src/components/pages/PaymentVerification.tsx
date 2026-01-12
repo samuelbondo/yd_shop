@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { CheckCircle, XCircle, Eye, Clock, Filter, Store, User } from 'lucide-react';
-
 interface Payment {
   id: string;
   amount: number;
@@ -20,11 +19,9 @@ interface Payment {
     vendor_id?: string;
   };
 }
-
 interface PaymentVerificationProps {
   onNavigate: (page: string) => void;
 }
-
 export default function PaymentVerification({ onNavigate }: PaymentVerificationProps) {
   const { user } = useAuth();
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -56,7 +53,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
         )
       `)
       .order('created_at', { ascending: false });
-    
     setPayments(data || []);
     setLoading(false);
   };
@@ -66,22 +62,18 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
       .from('vendor_profiles')
       .select('id, business_name, user_id')
       .order('business_name');
-    
     setVendors(data || []);
   };
 
   const verifyPayment = async (paymentId: string, status: 'verified' | 'rejected') => {
     try {
-      // Use the new RPC function for payment verification
       const { error } = await supabase.rpc('verify_payment', {
         payment_id: paymentId,
         verification_status: status,
         admin_id: user?.id,
         verification_notes: verificationNotes || null
       });
-
       if (error) throw error;
-
       fetchPendingPayments();
       setSelectedPayment(null);
       setVerificationNotes('');
@@ -109,6 +101,12 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
     }
   };
 
+  const getVendorName = (payment: Payment) => {
+    if (!payment.orders?.vendor_id) return 'Platform Order';
+    return 'Vendor Order';
+  };
+
+  // SINGLE GUARD SECTION
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin only.</div>;
   }
@@ -121,22 +119,13 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
     const matchesVendor = vendorFilter === 'all' || 
       (vendorFilter === 'admin' && !payment.orders?.vendor_id) ||
       (payment.orders?.vendor_id === vendorFilter);
-    
     const matchesStatus = statusFilter === 'all' || payment.status === statusFilter;
-    
     return matchesVendor && matchesStatus;
   });
-
-  const getVendorName = (payment: Payment) => {
-    if (!payment.orders?.vendor_id) return 'Platform Order';
-    return 'Vendor Order';
-  };
-
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Payment Verification</h1>
-        
         {/* Filters */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
@@ -160,14 +149,13 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
               <option value="admin">Platform Orders</option>
               {vendors.map(vendor => (
                 <option key={vendor.id} value={vendor.id}>
-                  {vendor.business_name}
+                  {String(vendor.business_name || '').replace(/[<>&"']/g, '').substring(0, 100)}
                 </option>
               ))}
             </select>
           </div>
         </div>
       </div>
-
       {/* Payment Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div className="bg-white rounded-lg border p-4">
@@ -181,7 +169,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-100 rounded-lg">
@@ -195,7 +182,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-green-100 rounded-lg">
@@ -210,20 +196,18 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
           </div>
         </div>
       </div>
-
       <div className="grid gap-4">
         {filteredPayments.map(payment => (
           <div key={payment.id} className="border rounded-lg p-4">
             <div className="flex justify-between items-start mb-4">
               <div>
                 <h3 className="font-semibold text-lg">Order: {payment.orders?.order_number}</h3>
-                <p className="text-gray-600">Customer: {payment.orders?.customer_name}</p>
+                <p className="text-gray-600">Customer: {String(payment.orders?.customer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
                 <p className="text-gray-600">Vendor: {getVendorName(payment)}</p>
-                <p className="text-gray-600">Payer: {payment.payer_name}</p>
-                <p className="text-gray-600">Phone: {payment.payer_phone}</p>
+                <p className="text-gray-600">Payer: {String(payment.payer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
+                <p className="text-gray-600">Phone: {String(payment.payer_phone || '').replace(/[<>&"']/g, '').substring(0, 20)}</p>
                 <p className="text-gray-600">Method: {payment.payment_method.replace('_', ' ').toUpperCase()}</p>
               </div>
-              
               <div className="text-right">
                 <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(payment.status)}`}>
                   {getStatusIcon(payment.status)}
@@ -237,7 +221,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                 </p>
               </div>
             </div>
-
             <div className="flex gap-2">
               <button
                 onClick={() => setSelectedPayment(payment)}
@@ -246,7 +229,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                 <Eye className="w-4 h-4" />
                 View Proof
               </button>
-              
               {payment.status === 'uploaded' && (
                 <>
                   <button
@@ -256,7 +238,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                     <CheckCircle className="w-4 h-4" />
                     Verify
                   </button>
-                  
                   <button
                     onClick={() => {
                       setSelectedPayment(payment);
@@ -269,7 +250,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   </button>
                 </>
               )}
-              
               {payment.status === 'verified' && (
                 <>
                   <span className="px-3 py-1 bg-green-100 text-green-700 rounded text-sm font-medium mr-2">
@@ -283,7 +263,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   </button>
                 </>
               )}
-              
               {payment.status === 'rejected' && (
                 <>
                   <span className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm font-medium mr-2">
@@ -301,7 +280,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
           </div>
         ))}
       </div>
-
       {selectedPayment && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -311,7 +289,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                 ×
               </button>
             </div>
-
             <div className="space-y-4">
               <div>
                 <h3 className="font-semibold">Payment Information</h3>
@@ -319,11 +296,10 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                 <p>Vendor: {getVendorName(selectedPayment)}</p>
                 <p>Amount: {selectedPayment.amount?.toLocaleString()} RWF</p>
                 <p>Method: {selectedPayment.payment_method.replace('_', ' ').toUpperCase()}</p>
-                <p>Payer: {selectedPayment.payer_name}</p>
-                <p>Phone: {selectedPayment.payer_phone}</p>
+                <p>Payer: {String(selectedPayment.payer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
+                <p>Phone: {String(selectedPayment.payer_phone || '').replace(/[<>&"']/g, '').substring(0, 20)}</p>
                 <p>Date: {new Date(selectedPayment.created_at).toLocaleString()}</p>
               </div>
-
               {selectedPayment.proof_image_url && (
                 <div>
                   <h3 className="font-semibold mb-3">Payment Proof ({selectedPayment.proof_image_url.split(',').length} images)</h3>
@@ -346,7 +322,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   </div>
                 </div>
               )}
-
               <div>
                 <label className="block text-sm font-medium mb-1">Verification Notes</label>
                 <textarea
@@ -356,7 +331,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   placeholder="Add notes about this verification..."
                 />
               </div>
-
               {selectedPayment.status === 'uploaded' && (
                 <div className="flex gap-2 pt-4">
                   <button
@@ -365,7 +339,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   >
                     Verify Payment
                   </button>
-                  
                   <button
                     onClick={() => verifyPayment(selectedPayment.id, 'rejected')}
                     className="px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700"
@@ -374,7 +347,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   </button>
                 </div>
               )}
-              
               {selectedPayment.status !== 'uploaded' && (
                 <div className="flex gap-2 pt-4">
                   <button
@@ -383,7 +355,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
                   >
                     Mark as Verified
                   </button>
-                  
                   <button
                     onClick={() => verifyPayment(selectedPayment.id, 'rejected')}
                     className="px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700"
@@ -396,7 +367,6 @@ export default function PaymentVerification({ onNavigate }: PaymentVerificationP
           </div>
         </div>
       )}
-
       {filteredPayments.length === 0 && (
         <div className="text-center py-12">
           <Clock className="w-16 h-16 text-gray-300 mx-auto mb-4" />

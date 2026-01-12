@@ -1,21 +1,29 @@
--- EMERGENCY FIX: Remove ALL policies causing infinite recursion
--- This will completely stop the 500 errors
+-- EMERGENCY FIX: RLS Infinite Recursion
+-- Run this IMMEDIATELY in Supabase SQL editor
 
--- Drop ALL users table policies that cause recursion
-DROP POLICY IF EXISTS "Admins can view all users" ON users;
-DROP POLICY IF EXISTS "Allow auth to insert users" ON users;
-DROP POLICY IF EXISTS "Service role can manage all users" ON users;
+-- Drop ALL conflicting policies on users table
+DROP POLICY IF EXISTS "Admin read all users" ON users;
+DROP POLICY IF EXISTS "Allow user creation" ON users;
+DROP POLICY IF EXISTS "Allow user signup" ON users;
+DROP POLICY IF EXISTS "Users can read own profile" ON users;
+DROP POLICY IF EXISTS "Users can update own profile" ON users;
+DROP POLICY IF EXISTS "Users read own profile" ON users;
+DROP POLICY IF EXISTS "Users update own profile" ON users;
+DROP POLICY IF EXISTS "users_insert_policy" ON users;
+DROP POLICY IF EXISTS "users_select_policy" ON users;
+DROP POLICY IF EXISTS "users_update_policy" ON users;
 
--- Keep only the essential non-recursive users policies
--- users_select_own and users_update_own are already clean
+-- Create simple, non-recursive policies
+CREATE POLICY "users_select_simple" ON users
+FOR SELECT USING (auth.uid() = id);
 
--- Check if there are any other hidden policies causing issues
-SELECT 'All current policies:' as status;
-SELECT tablename, policyname, cmd, qual 
-FROM pg_policies 
-WHERE schemaname = 'public' 
-AND (qual LIKE '%users%' OR qual LIKE '%EXISTS%')
-ORDER BY tablename, policyname;
+CREATE POLICY "users_insert_simple" ON users
+FOR INSERT WITH CHECK (auth.uid() = id);
 
--- If the above query shows any policies with users references, drop them:
--- DROP POLICY IF EXISTS "policy_name" ON table_name;
+CREATE POLICY "users_update_simple" ON users
+FOR UPDATE USING (auth.uid() = id);
+
+-- Fix products table RLS (if needed)
+DROP POLICY IF EXISTS "Anyone can view active products" ON products;
+CREATE POLICY "Anyone can view active products" ON products
+FOR SELECT USING (status = 'active' AND is_approved = true);

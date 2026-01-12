@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-
 export class AdminProductService {
   /**
    * Get all products for admin dashboard with proper image handling
@@ -21,12 +20,10 @@ export class AdminProductService {
           )
         `)
         .order('created_at', { ascending: false });
-
       if (error) {
         console.error('Error fetching admin products:', error);
         return { data: [], error, count: 0 };
       }
-
       // Transform and sort images
       const transformedProducts = (data || []).map(product => ({
         ...product,
@@ -34,7 +31,6 @@ export class AdminProductService {
         product_images: this.sortAndProcessImages(product.product_images || []),
         vendor_label: product.vendor_id ? 'Vendor Product' : 'Platform Product'
       }));
-
       return { 
         data: transformedProducts, 
         error: null, 
@@ -45,13 +41,11 @@ export class AdminProductService {
       return { data: [], error, count: 0 };
     }
   }
-
   /**
    * Sort and process product images
    */
   private static sortAndProcessImages(images: any[]) {
     if (!Array.isArray(images)) return [];
-    
     return images
       .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
       .map(img => ({
@@ -60,7 +54,6 @@ export class AdminProductService {
         image_url: img.image_url || '/placeholder.svg'
       }));
   }
-
   /**
    * Get product statistics for admin dashboard
    */
@@ -69,7 +62,6 @@ export class AdminProductService {
       const { data, error } = await supabase
         .from('products')
         .select('status, is_approved, vendor_id');
-
       if (error) {
         console.error('Error fetching product stats:', error);
         return {
@@ -81,9 +73,7 @@ export class AdminProductService {
           platform_products: 0
         };
       }
-
       const products = data || [];
-      
       return {
         total: products.length,
         active: products.filter(p => p.status === 'active').length,

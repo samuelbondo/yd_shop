@@ -3,16 +3,15 @@ import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePlatform } from '../../contexts/PlatformContext';
 import { supabase } from '../../lib/supabase';
+import { DeliveryService } from '../../lib/deliveryService';
 import { PaymentDistributionService } from '../../lib/paymentDistribution';
 import { EscrowService } from '../../lib/escrowService';
 import { ArrowLeft, CreditCard, Upload, Check, Copy, AlertCircle } from 'lucide-react';
-
 interface CheckoutPageProps {
   onNavigate: (page: string) => void;
 }
-
 export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
-  const { items, getSubtotal, getTotal, deliveryFee, clearCart, getItemsByVendor, getVendorTotals } = useCart();
+  const { items, getSubtotal, getTotal, clearCart, getItemsByVendor, getVendorTotals } = useCart();
   const { user } = useAuth();
   const { settings } = usePlatform();
   const [step, setStep] = useState(1);
@@ -24,21 +23,19 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [vendorPaymentInfo, setVendorPaymentInfo] = useState<Record<string, any>>({});
-  
+  const [locations, setLocations] = useState<any[]>([]);
   useEffect(() => {
     fetchVendorPaymentInfo();
+    fetchLocations();
   }, []);
-
   const fetchVendorPaymentInfo = async () => {
     const vendorGroups = getItemsByVendor();
     const vendorIds = Object.keys(vendorGroups).filter(id => id !== 'admin');
-    
     if (vendorIds.length > 0) {
       const { data } = await supabase
         .from('vendor_profiles')
         .select('user_id, business_name, momo_number, momo_name, airtel_number, airtel_name')
         .in('user_id', vendorIds);
-      
       const vendorInfo = {};
       data?.forEach(vendor => {
         vendorInfo[vendor.user_id] = vendor;
@@ -46,7 +43,43 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       setVendorPaymentInfo(vendorInfo);
     }
   };
-  
+
+  const fetchLocations = async () => {
+    try {
+      const locationData = await DeliveryService.getActiveLocations();
+      setLocations(locationData);
+    } catch (error) {
+      console.error('Failed to fetch locations:', error);
+    }
+  };
+
+  const calculateDeliveryFee = async (locationId: string) => {
+    if (!locationId) {
+      setDeliveryFee(0);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.rpc(
+        'calculate_delivery_fee',
+        {
+          p_location_id: locationId,
+          p_order_total: getSubtotal()
+        }
+      );
+      if (!error) {
+        setDeliveryFee(data || 0);
+      }
+    } catch (error) {
+      console.error('Failed to calculate delivery fee:', error);
+      setDeliveryFee(0);
+    }
+  };
+
+  useEffect(() => {
+    if (deliveryLocationId) {
+      calculateDeliveryFee(deliveryLocationId);
+    }
+  }, [deliveryLocationId, getSubtotal()]);
   const [customerInfo, setCustomerInfo] = useState({
     name: user?.full_name || '',
     phone: user?.phone || '',
@@ -54,14 +87,15 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
     address: '',
     notes: ''
   });
-
+  const [deliveryLocationId, setDeliveryLocationId] = useState<string | null>(null);
+  const [deliveryFee, setDeliveryFee] = useState<number>(0);
+  const [deliveryNotes, setDeliveryNotes] = useState('');
   // Redirect to cart if empty or require login for checkout
   useEffect(() => {
     if (items.length === 0 && !orderPlaced) {
       onNavigate('cart');
     }
   }, [items.length, orderPlaced, onNavigate]);
-
   // Check if user is logged in for checkout
   if (!user && !orderPlaced) {
     return (
@@ -73,7 +107,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
           </p>
           <button 
             onClick={() => onNavigate('auth')}
-            className="px-8 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition"
+            className="shop-now-btn px-8 py-3 rounded-xl font-semibold transition"
           >
             Login to Continue
           </button>
@@ -81,12 +115,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       </div>
     );
   }
-
   const paymentInfo = {
     mtn_momo: { number: settings.mtn_number, name: settings.mtn_name },
     airtel_money: { number: settings.airtel_number, name: settings.airtel_name }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -94,7 +126,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   const handlePlaceOrder = () => {
     const vendorGroups = getItemsByVendor();
     const newOrderNumbers = Object.keys(vendorGroups).map(() => 
@@ -103,20 +134,17 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
     setOrderNumbers(newOrderNumbers);
     setStep(2);
   };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
       setPaymentProof(files);
     }
   };
-
   const handleConfirmPayment = async () => {
     if (!paymentProof || paymentProof.length === 0) {
       setError('Please upload payment proof');
       return;
     }
-
     setLoading(true);
     setError(null);
     try {
@@ -126,29 +154,22 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
         const { error: uploadError } = await supabase.storage
           .from('payment-proofs')
           .upload(fileName, file);
-        
         if (uploadError) throw uploadError;
-        
         const { data: { publicUrl } } = supabase.storage
           .from('payment-proofs')
           .getPublicUrl(fileName);
-        
         return publicUrl;
       });
-      
       const uploadedUrls = await Promise.all(uploadPromises);
       const proofUrls = uploadedUrls.join(',');
-
       // Create orders for each vendor group
       const vendorGroups = getItemsByVendor();
       const vendorTotals = getVendorTotals();
       const createdOrders = [];
-
       for (const [vendorId, vendorItems] of Object.entries(vendorGroups)) {
         const orderIndex = Object.keys(vendorGroups).indexOf(vendorId);
         const orderNumber = orderNumbers[orderIndex];
         const vendorTotal = vendorTotals[vendorId];
-
         // Always use fallback method for reliability
         const { data: newOrder, error: insertError } = await supabase
           .from('orders')
@@ -157,19 +178,16 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
             user_id: user?.id,
             vendor_id: vendorId === 'admin' ? null : vendorId,
             subtotal: vendorTotal.subtotal,
-            delivery_fee: vendorTotal.total - vendorTotal.subtotal,
-            total: vendorTotal.total,
-            delivery_address: customerInfo.address,
+            total: vendorTotal.subtotal + deliveryFee,
+            delivery_location_id: deliveryLocationId,
+            delivery_address: deliveryNotes,
             customer_name: customerInfo.name,
             customer_phone: customerInfo.phone,
-            customer_email: customerInfo.email,
-            status: 'pending'
+            customer_email: customerInfo.email
           })
           .select('id')
           .single();
-        
         if (insertError) throw insertError;
-        
         // Insert order items
         const { error: itemsError } = await supabase
           .from('order_items')
@@ -182,9 +200,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
             total_price: (item.variant?.price || item.product.price) * item.quantity,
             selected_image_id: item.selectedImage?.id || null
           })));
-        
         if (itemsError) throw itemsError;
-        
         // Insert payment
         const { error: paymentError } = await supabase.from('payments').insert({
           order_id: newOrder.id,
@@ -195,12 +211,9 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
           payer_name: customerInfo.name,
           status: 'uploaded'
         });
-        
         if (paymentError) throw paymentError;
-        
         createdOrders.push(newOrder);
       }
-
       setOrderPlaced(true);
       clearCart();
     } catch (error: any) {
@@ -210,13 +223,11 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       setLoading(false);
     }
   };
-
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
   if (orderPlaced) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
@@ -238,7 +249,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
           <div className="flex flex-col gap-3">
             <button 
               onClick={() => onNavigate('customer-dashboard')}
-              className="px-8 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition"
+              className="shop-now-btn px-8 py-3 rounded-xl font-semibold transition"
             >
               Track Order
             </button>
@@ -253,12 +264,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       </div>
     );
   }
-
   if (items.length === 0) {
     onNavigate('cart');
     return null;
   }
-
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
@@ -270,9 +279,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
           <ArrowLeft className="w-5 h-5" />
           Back to Cart
         </button>
-
         <h1 className="text-2xl font-bold text-gray-900 mb-8">Checkout</h1>
-
         {/* Progress */}
         <div className="flex items-center gap-4 mb-8">
           <div className={`flex items-center gap-2 ${step >= 1 ? 'text-blue-600' : 'text-gray-400'}`}>
@@ -291,7 +298,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
             <span className="font-medium">Payment</span>
           </div>
         </div>
-
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main content */}
           <div className="lg:col-span-2">
@@ -332,13 +338,36 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Address *</label>
-                    <textarea
-                      value={customerInfo.address}
-                      onChange={(e) => setCustomerInfo({ ...customerInfo, address: e.target.value })}
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Location *</label>
+                    <select
+                      value={deliveryLocationId || ''}
+                      onChange={(e) => setDeliveryLocationId(e.target.value || null)}
                       required
+                      className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select delivery location</option>
+                      {locations.map((location) => (
+                        <option key={location.id} value={location.id}>
+                          {location.province} / {location.district} / {location.sector} — {location.delivery_fee} RWF
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {deliveryFee > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Fee (Read-Only)</label>
+                      <div className="w-full px-4 py-3 border rounded-lg bg-gray-50 text-gray-700">
+                        {formatPrice(deliveryFee)}
+                      </div>
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Additional Delivery Notes (Optional)</label>
+                    <textarea
+                      value={deliveryNotes}
+                      onChange={(e) => setDeliveryNotes(e.target.value)}
                       rows={2}
-                      placeholder="Street, building, apartment..."
+                      placeholder="House number, landmark, additional directions..."
                       className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -353,7 +382,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     />
                   </div>
                 </div>
-
                 <div className="mt-6 pt-6 border-t">
                   <h3 className="font-medium text-gray-900 mb-4">Payment Method</h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -395,21 +423,18 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </button>
                   </div>
                 </div>
-
                 <button
                   onClick={handlePlaceOrder}
-                  disabled={!customerInfo.name || !customerInfo.phone || !customerInfo.address}
-                  className="w-full mt-6 py-4 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+                  disabled={!customerInfo.name || !customerInfo.phone || !deliveryLocationId}
+                  className="shop-now-btn w-full mt-6 py-4 rounded-xl font-semibold transition disabled:bg-gray-300 disabled:cursor-not-allowed"
                 >
                   Continue to Payment
                 </button>
               </div>
             )}
-
             {step === 2 && (
               <div className="bg-white rounded-xl p-6 border">
                 <h2 className="text-lg font-bold text-gray-900 mb-6">Complete Payment</h2>
-                
                 {/* Multi-Vendor Payment Instructions */}
                 {Object.entries(getItemsByVendor()).map(([vendorId, vendorItems]) => {
                   const isAdmin = vendorId === 'admin';
@@ -418,7 +443,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     number: vendorPaymentInfo[vendorId]?.[paymentMethod === 'mtn_momo' ? 'momo_number' : 'airtel_number'] || paymentInfo[paymentMethod].number,
                     name: vendorPaymentInfo[vendorId]?.[paymentMethod === 'mtn_momo' ? 'momo_name' : 'airtel_name'] || paymentInfo[paymentMethod].name
                   };
-                  
                   return (
                     <div key={vendorId} className={`p-6 rounded-xl mb-6 ${paymentMethod === 'mtn_momo' ? 'bg-yellow-50 border border-yellow-200' : 'bg-red-50 border border-red-200'}`}>
                       <h3 className="font-semibold text-gray-900 mb-4">
@@ -443,7 +467,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </div>
                   );
                 })}
-
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
                   <h4 className="font-semibold text-blue-900 mb-2">Payment Instructions</h4>
                   <ol className="space-y-2 text-sm text-blue-800">
@@ -453,7 +476,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     <li>4. Take screenshots of all confirmations</li>
                   </ol>
                 </div>
-
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Upload Payment Screenshots *
@@ -494,7 +516,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     />
                   </div>
                 </div>
-
                 <div className="flex items-start gap-3 p-4 bg-orange-50 rounded-xl mb-6">
                   <AlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
                   <div>
@@ -504,7 +525,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </p>
                   </div>
                 </div>
-
                 <div className="flex gap-4">
                   <button
                     onClick={() => setStep(1)}
@@ -521,7 +541,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     {loading ? 'Processing...' : "I've Made Payment"}
                   </button>
                 </div>
-
                 {error && (
                   <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
                     <p className="text-red-800 text-sm">{error}</p>
@@ -530,12 +549,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
               </div>
             )}
           </div>
-
           {/* Order summary */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl p-6 border sticky top-24">
               <h2 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h2>
-              
               {/* Vendor Groups */}
               {Object.entries(getItemsByVendor()).map(([vendorId, vendorItems]) => {
                 const vendorTotal = getVendorTotals()[vendorId];
@@ -585,13 +602,16 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                   </div>
                 );
               })}
-
               <hr className="my-4" />
-
               <div className="flex justify-between text-lg font-bold text-gray-900">
                 <span>Grand Total</span>
-                <span>{formatPrice(getTotal())}</span>
+                <span>{formatPrice(getSubtotal() + deliveryFee)}</span>
               </div>
+              {deliveryFee > 0 && (
+                <div className="text-sm text-gray-600 mt-1">
+                  Includes delivery fee: {formatPrice(deliveryFee)}
+                </div>
+              )}
             </div>
           </div>
         </div>

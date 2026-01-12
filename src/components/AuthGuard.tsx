@@ -1,13 +1,11 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-
 interface AuthGuardProps {
   children: React.ReactNode;
   requiredRole?: 'admin' | 'vendor' | 'rider' | 'customer';
   fallback?: React.ReactNode;
   onUnauthorized?: () => void;
 }
-
 export default function AuthGuard({ 
   children, 
   requiredRole, 
@@ -15,7 +13,6 @@ export default function AuthGuard({
   onUnauthorized 
 }: AuthGuardProps) {
   const { user, isLoading } = useAuth();
-
   // Show loading state
   if (isLoading) {
     return (
@@ -27,14 +24,12 @@ export default function AuthGuard({
       </div>
     );
   }
-
   // Check if user is authenticated
   if (!user) {
     if (onUnauthorized) {
       onUnauthorized();
       return null;
     }
-    
     return fallback || (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center max-w-md mx-auto px-4">
@@ -55,7 +50,6 @@ export default function AuthGuard({
       </div>
     );
   }
-
   // Check role-based access
   if (requiredRole && user.role !== requiredRole && user.role !== 'admin') {
     return fallback || (
@@ -80,7 +74,6 @@ export default function AuthGuard({
       </div>
     );
   }
-
   // User is authenticated and authorized
   return <>{children}</>;
 }

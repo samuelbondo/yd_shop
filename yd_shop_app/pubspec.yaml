@@ -1,0 +1,57 @@
+name: yd_shop_app
+description: YD Shop - Multi-Vendor E-commerce Platform for Android
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Supabase for backend
+  supabase_flutter: ^2.0.0
+  
+  # Charts for analytics
+  fl_chart: ^0.65.0
+  
+  # UI enhancements
+  shimmer: ^3.0.0
+  cached_network_image: ^3.3.0
+  pull_to_refresh: ^2.0.0
+  flutter_rating_bar: ^4.0.1
+  
+  # State management
+  provider: ^6.1.1
+  
+  # Utilities
+  intl: ^0.19.0
+  shared_preferences: ^2.2.2
+  image_picker: ^1.0.4
+  permission_handler: ^11.0.1
+  url_launcher: ^6.2.1
+  
+  # Payment integration
+  http: ^1.1.0
+  crypto: ^3.0.3
+  
+  # File handling
+  path_provider: ^2.1.1
+  file_picker: ^6.1.1
+  
+  # Icons
+  cupertino_icons: ^1.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/

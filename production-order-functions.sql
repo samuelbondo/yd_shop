@@ -87,3 +87,68 @@ BEGIN
   RETURN order_result;
 END;
 $$;
+
+-- Function to notify Vercel Edge Function on order insert (with retry logic and logging)
+CREATE OR REPLACE FUNCTION public.notify_order_insert()
+RETURNS TRIGGER AS $$
+DECLARE
+  res JSON;
+  attempt_count INTEGER;
+  last_attempt RECORD;
+BEGIN
+  -- Check for recent notifications (rate limiting - no more than once per minute per order)
+  SELECT * FROM notification_logs
+  WHERE order_id = NEW.id
+  ORDER BY attempt_number DESC
+  LIMIT 1
+  INTO last_attempt;
+
+  IF last_attempt.created_at IS NOT NULL AND
+     EXTRACT(EPOCH FROM (NOW() - last_attempt.created_at)) < 60 THEN
+    -- Log rate limited attempt
+    INSERT INTO notification_logs (order_id, attempt_number, status, error_message)
+    VALUES (NEW.id, COALESCE(last_attempt.attempt_number, 0) + 1, 'failed', 'Rate limited - notification sent too recently');
+    RETURN NEW;
+  END IF;
+
+  -- Get attempt count
+  attempt_count := COALESCE(last_attempt.attempt_number, 0) + 1;
+
+  -- Don't retry more than 3 times automatically
+  IF attempt_count > 3 THEN
+    INSERT INTO notification_logs (order_id, attempt_number, status, error_message)
+    VALUES (NEW.id, attempt_count, 'failed', 'Maximum automatic retry attempts exceeded');
+    RETURN NEW;
+  END IF;
+
+  -- Attempt to send notification
+  BEGIN
+    SELECT http_post(
+      'https://ecommerce-students-market.vercel.app/api/order-notification',
+      json_build_object('order_id', NEW.id)::TEXT,
+      'application/json'
+    ) INTO res;
+
+    -- Log successful notification
+    INSERT INTO notification_logs (order_id, attempt_number, status, response_data)
+    VALUES (NEW.id, attempt_count, 'success', res::jsonb);
+
+  EXCEPTION WHEN OTHERS THEN
+    -- Log failed notification
+    INSERT INTO notification_logs (order_id, attempt_number, status, error_message)
+    VALUES (NEW.id, attempt_count, 'failed', SQLERRM);
+
+    -- For first attempt failures, we could schedule a retry here
+    -- For now, just log and continue
+  END;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create trigger on orders table
+DROP TRIGGER IF EXISTS orders_notify_trigger ON public.orders;
+CREATE TRIGGER orders_notify_trigger
+AFTER INSERT ON public.orders
+FOR EACH ROW
+EXECUTE FUNCTION public.notify_order_insert();

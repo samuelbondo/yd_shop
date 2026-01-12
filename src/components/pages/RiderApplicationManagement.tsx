@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { CheckCircle, XCircle, Eye, Clock, Truck } from 'lucide-react';
-
 interface RiderApplication {
   id: string;
   user_id: string;
@@ -22,24 +21,20 @@ interface RiderApplication {
     sector: string;
   };
 }
-
 interface RiderApplicationManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function RiderApplicationManagement({ onNavigate }: RiderApplicationManagementProps) {
   const { user } = useAuth();
   const [applications, setApplications] = useState<RiderApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplication, setSelectedApplication] = useState<RiderApplication | null>(null);
   const [reviewNotes, setReviewNotes] = useState('');
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchApplications();
     }
   }, [user]);
-
   const fetchApplications = async () => {
     const { data } = await supabase
       .from('rider_applications')
@@ -51,16 +46,13 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
         )
       `)
       .order('created_at', { ascending: false });
-    
     setApplications(data || []);
     setLoading(false);
   };
-
   const reviewApplication = async (applicationId: string, status: 'approved' | 'rejected' | 'pending') => {
     try {
       const application = applications.find(app => app.id === applicationId);
       if (!application) return;
-
       // Update application status in database
       await supabase
         .from('rider_applications')
@@ -72,7 +64,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
           notes: reviewNotes || null
         })
         .eq('id', applicationId);
-
       // Handle approval process
       if (status === 'approved') {
         // Check if valid token already exists
@@ -83,7 +74,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
           .eq('used', false)
           .gt('expires_at', new Date().toISOString())
           .single();
-
         let token;
         if (existingToken) {
           // Use existing valid token
@@ -92,7 +82,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
           // Create new token
           token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
           const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-          
           await supabase.from('account_creation_tokens').insert({
             email: application.email,
             token,
@@ -101,14 +90,12 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
             application_type: 'rider'
           });
         }
-        
         // Show account creation link
         const baseUrl = process.env.NODE_ENV === 'production' 
           ? 'https://yourdomain.com' 
           : window.location.origin;
         const creationLink = `${baseUrl}/create-account?token=${token}`;
         alert(`Application approved! Send this account creation link to the rider:\n\n${creationLink}`);
-        
         // Send notification if user_id exists
         if (application.user_id) {
           // await notificationService.notifyRiderApplication(applicationId, 'approved', application.user_id);
@@ -119,7 +106,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
           // await notificationService.notifyRiderApplication(applicationId, 'rejected', application.user_id);
         }
       }
-
       fetchApplications();
       setSelectedApplication(null);
       setReviewNotes('');
@@ -128,7 +114,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
       alert('Error updating application status');
     }
   };
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending': return 'text-yellow-600 bg-yellow-50';
@@ -137,7 +122,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
       default: return 'text-gray-600 bg-gray-50';
     }
   };
-
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending': return <Clock className="w-4 h-4" />;
@@ -146,23 +130,18 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
       default: return <Clock className="w-4 h-4" />;
     }
   };
-
   const getVehicleIcon = (vehicleType: string) => {
     return <Truck className="w-4 h-4" />;
   };
-
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin only.</div>;
   }
-
   if (loading) {
     return <div className="p-6">Loading applications...</div>;
   }
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Rider Applications</h1>
-
       <div className="grid gap-4">
         {applications.map(application => (
           <div key={application.id} className="border rounded-lg p-4">
@@ -179,7 +158,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                 </div>
                 <p className="text-gray-600">Location: {application.location?.district}, {application.location?.sector}</p>
               </div>
-              
               <div className="text-right">
                 <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(application.status)}`}>
                   {getStatusIcon(application.status)}
@@ -190,7 +168,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                 </p>
               </div>
             </div>
-
             <div className="flex gap-2">
               <button
                 onClick={() => setSelectedApplication(application)}
@@ -199,7 +176,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                 <Eye className="w-4 h-4" />
                 View Details
               </button>
-              
               {application.status === 'pending' && (
                 <>
                   <button
@@ -209,7 +185,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                     <CheckCircle className="w-4 h-4" />
                     Approve
                   </button>
-                  
                   <button
                     onClick={() => {
                       setSelectedApplication(application);
@@ -222,7 +197,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   </button>
                 </>
               )}
-              
               {application.status !== 'pending' && (
                 <button
                   onClick={() => reviewApplication(application.id, 'pending')}
@@ -235,7 +209,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
           </div>
         ))}
       </div>
-
       {selectedApplication && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -245,7 +218,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                 ×
               </button>
             </div>
-
             <div className="space-y-4">
               <div>
                 <h3 className="font-semibold">Personal Information</h3>
@@ -254,13 +226,11 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                 <p>Phone: {selectedApplication.phone}</p>
                 <p>Address: {selectedApplication.address}</p>
               </div>
-
               <div>
                 <h3 className="font-semibold">Vehicle Information</h3>
                 <p>Type: {selectedApplication.vehicle_type}</p>
                 <p>Plate: {selectedApplication.vehicle_plate}</p>
               </div>
-
               {selectedApplication.id_card_url && (
                 <div>
                   <h3 className="font-semibold mb-2">ID Card</h3>
@@ -271,7 +241,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   />
                 </div>
               )}
-
               {selectedApplication.license_url && (
                 <div>
                   <h3 className="font-semibold mb-2">Driver's License</h3>
@@ -282,7 +251,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   />
                 </div>
               )}
-
               {selectedApplication.vehicle_photo_url && (
                 <div>
                   <h3 className="font-semibold mb-2">Vehicle Photo</h3>
@@ -293,7 +261,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   />
                 </div>
               )}
-
               <div>
                 <label className="block text-sm font-medium mb-1">Review Notes</label>
                 <textarea
@@ -303,7 +270,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   placeholder="Add notes about this review..."
                 />
               </div>
-
               {selectedApplication.status === 'pending' && (
                 <div className="flex gap-2 pt-4">
                   <button
@@ -312,7 +278,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   >
                     Approve Application
                   </button>
-                  
                   <button
                     onClick={() => reviewApplication(selectedApplication.id, 'rejected')}
                     className="px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700"
@@ -321,7 +286,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   </button>
                 </div>
               )}
-              
               {selectedApplication.status !== 'pending' && (
                 <div className="flex gap-2 pt-4">
                   <button
@@ -330,7 +294,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                   >
                     Reset to Pending
                   </button>
-                  
                   {selectedApplication.status === 'rejected' && (
                     <button
                       onClick={() => reviewApplication(selectedApplication.id, 'approved')}
@@ -339,7 +302,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
                       Approve Now
                     </button>
                   )}
-                  
                   {selectedApplication.status === 'approved' && (
                     <button
                       onClick={() => reviewApplication(selectedApplication.id, 'rejected')}
@@ -354,7 +316,6 @@ export default function RiderApplicationManagement({ onNavigate }: RiderApplicat
           </div>
         </div>
       )}
-
       {applications.length === 0 && (
         <div className="text-center py-12">
           <Truck className="w-16 h-16 text-gray-300 mx-auto mb-4" />

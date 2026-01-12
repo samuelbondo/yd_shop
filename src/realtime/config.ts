@@ -37,7 +37,6 @@ export const realtimeConfig = {
       reason: 'Cross-device wishlist sync'
     }
   },
-
   MEDIUM_PRIORITY_CATALOG: {
     products: {
       events: ['UPDATE'] as const,
@@ -60,7 +59,6 @@ export const realtimeConfig = {
       reason: 'Navigation updates'
     }
   },
-
   OPTIONAL_LOGISTICS: {
     delivery_tracking: {
       events: ['INSERT', 'UPDATE'] as const,
@@ -68,7 +66,6 @@ export const realtimeConfig = {
       reason: 'High-frequency location updates'
     }
   },
-
   ADMIN_AND_OPS: {
     vendor_profiles: {
       events: ['UPDATE'] as const,
@@ -92,14 +89,12 @@ export const realtimeConfig = {
     }
   }
 } as const
-
 export type TableName = keyof (
   typeof realtimeConfig.HIGH_PRIORITY_CUSTOMER &
   typeof realtimeConfig.MEDIUM_PRIORITY_CATALOG &
   typeof realtimeConfig.OPTIONAL_LOGISTICS &
   typeof realtimeConfig.ADMIN_AND_OPS
 )
-
 export function getTableConfig(table: TableName) {
   return (
     realtimeConfig.HIGH_PRIORITY_CUSTOMER[table] ||

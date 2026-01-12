@@ -1,13 +1,10 @@
 import { createContext, useContext } from 'react'
-
 type RealtimeContextValue = {
   enabled: boolean
 }
-
 const RealtimeContext = createContext<RealtimeContextValue>({
   enabled: true
 })
-
 export function RealtimeProvider({
   enabled = true,
   children
@@ -21,7 +18,6 @@ export function RealtimeProvider({
     </RealtimeContext.Provider>
   )
 }
-
 export function useRealtimeEnabled() {
   return useContext(RealtimeContext).enabled
 }

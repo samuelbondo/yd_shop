@@ -3,18 +3,15 @@ import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatPrice, locations } from '../../data/products';
 import { Trash2, Minus, Plus, ShoppingBag, ArrowLeft, MapPin, Truck, Package, Store, User } from 'lucide-react';
-
 interface CartPageProps {
   onNavigate: (page: string) => void;
 }
-
 export default function CartPage({ onNavigate }: CartPageProps) {
   const { items, removeItem, updateQuantity, getSubtotal, getTotal, deliveryFee, setDeliveryFee, clearCart, getItemsByVendor, getVendorTotals, loading } = useCart();
   const { user } = useAuth();
   const [deliveryType, setDeliveryType] = useState<'delivery' | 'pickup'>('delivery');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [vendorInfo, setVendorInfo] = useState<any>({});
-
   const handleLocationChange = (locationId: string) => {
     setSelectedLocation(locationId);
     const location = locations.find(l => l.id === locationId);
@@ -22,7 +19,6 @@ export default function CartPage({ onNavigate }: CartPageProps) {
       setDeliveryFee(location.delivery_fee);
     }
   };
-
   const handleDeliveryTypeChange = (type: 'delivery' | 'pickup') => {
     setDeliveryType(type);
     if (type === 'pickup') {
@@ -34,7 +30,6 @@ export default function CartPage({ onNavigate }: CartPageProps) {
       }
     }
   };
-
   if (items.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50 py-16">
@@ -46,7 +41,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
           <p className="text-gray-500 mb-8">Looks like you haven't added anything to your cart yet.</p>
           <button 
             onClick={() => onNavigate('home')}
-            className="px-8 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition"
+            className="shop-now-btn px-8 py-3 rounded-xl font-semibold transition"
           >
             Start Shopping
           </button>
@@ -54,7 +49,6 @@ export default function CartPage({ onNavigate }: CartPageProps) {
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4">
@@ -78,14 +72,12 @@ export default function CartPage({ onNavigate }: CartPageProps) {
             Clear Cart
           </button>
         </div>
-
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Cart items - grouped by vendor */}
           <div className="lg:col-span-2 space-y-6">
             {Object.entries(getItemsByVendor()).map(([vendorId, vendorItems]) => {
               const isAdmin = vendorId === 'admin';
               const vendorName = isAdmin ? 'Young Devs Market' : vendorInfo[vendorId]?.business_name || `Vendor ${vendorId.slice(-8)}`;
-              
               return (
               <div key={vendorId} className="bg-white rounded-xl p-6 shadow-sm border">
                 <div className="flex items-center gap-3 mb-4 pb-3 border-b">
@@ -183,12 +175,10 @@ export default function CartPage({ onNavigate }: CartPageProps) {
               );
             })}
           </div>
-
           {/* Order summary */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl p-6 shadow-sm border sticky top-24">
               <h2 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h2>
-
               {/* Delivery options */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-3">Delivery Option</label>
@@ -221,7 +211,6 @@ export default function CartPage({ onNavigate }: CartPageProps) {
                   </button>
                 </div>
               </div>
-
               {/* Location selector */}
               {deliveryType === 'delivery' && (
                 <div className="mb-6">
@@ -243,7 +232,6 @@ export default function CartPage({ onNavigate }: CartPageProps) {
                   </select>
                 </div>
               )}
-
               {/* Price breakdown */}
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-gray-600">
@@ -260,23 +248,20 @@ export default function CartPage({ onNavigate }: CartPageProps) {
                   <span>{formatPrice(getTotal())}</span>
                 </div>
               </div>
-
               {/* Free delivery notice */}
               {getSubtotal() < 50000 && deliveryType === 'delivery' && (
                 <div className="mb-4 p-3 bg-yellow-50 rounded-lg text-sm text-yellow-800">
                   Add {formatPrice(50000 - getSubtotal())} more for free delivery!
                 </div>
               )}
-
               {/* Checkout button */}
               <button 
                 onClick={() => user ? onNavigate('checkout') : onNavigate('auth')}
                 disabled={deliveryType === 'delivery' && !selectedLocation}
-                className="w-full py-4 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+                className="shop-now-btn w-full py-4 rounded-xl font-semibold transition disabled:bg-gray-300 disabled:cursor-not-allowed"
               >
                 {user ? 'Proceed to Checkout' : 'Login to Checkout'}
               </button>
-
               {/* Payment methods */}
               <div className="mt-4 pt-4 border-t">
                 <p className="text-xs text-gray-500 text-center mb-2">We accept</p>

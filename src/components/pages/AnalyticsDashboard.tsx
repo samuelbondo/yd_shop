@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Users, Package, Calendar, BarChart3 } from 'lucide-react';
-
 interface AnalyticsData {
   dailyOrders: { date: string; count: number; revenue: number }[];
   topProducts: { name: string; sales: number; revenue: number }[];
@@ -10,7 +9,6 @@ interface AnalyticsData {
   ordersByStatus: { status: string; count: number }[];
   revenueByCategory: { category: string; revenue: number }[];
 }
-
 interface AnalyticsDashboardProps {
   platformStats: {
     totalUsers: number;
@@ -25,7 +23,6 @@ interface AnalyticsDashboardProps {
     activeDeliveries: number;
   };
 }
-
 export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboardProps) {
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     dailyOrders: [],
@@ -37,16 +34,13 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
   });
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('7d');
-
   useEffect(() => {
     fetchAnalytics();
   }, [timeRange]);
-
   const fetchAnalytics = async () => {
     try {
       const endDate = new Date();
       const startDate = new Date();
-      
       switch (timeRange) {
         case '7d':
           startDate.setDate(endDate.getDate() - 7);
@@ -58,14 +52,12 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
           startDate.setDate(endDate.getDate() - 90);
           break;
       }
-
       // Fetch daily orders
       const { data: ordersData } = await supabase
         .from('orders')
         .select('created_at, total, status')
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
-
       // Process daily orders
       const dailyOrdersMap = new Map();
       ordersData?.forEach(order => {
@@ -77,13 +69,11 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
         day.count += 1;
         day.revenue += order.total || 0;
       });
-
       const dailyOrders = Array.from(dailyOrdersMap.entries()).map(([date, data]) => ({
         date,
         count: data.count,
         revenue: data.revenue
       }));
-
       // Fetch top products
       const { data: topProductsData } = await supabase
         .from('order_items')
@@ -94,7 +84,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
           order:orders!inner(created_at)
         `)
         .gte('order.created_at', startDate.toISOString());
-
       const productSales = new Map();
       topProductsData?.forEach(item => {
         if (!productSales.has(item.product_name)) {
@@ -104,12 +93,10 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
         product.sales += item.quantity;
         product.revenue += item.total_price;
       });
-
       const topProducts = Array.from(productSales.entries())
         .map(([name, data]) => ({ name, sales: data.sales, revenue: data.revenue }))
         .sort((a, b) => b.revenue - a.revenue)
         .slice(0, 10);
-
       // Fetch top vendors
       const { data: topVendorsData } = await supabase
         .from('orders')
@@ -118,7 +105,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
           vendor:vendor_profiles!inner(business_name)
         `)
         .gte('created_at', startDate.toISOString());
-
       const vendorStats = new Map();
       topVendorsData?.forEach(order => {
         const vendorName = order.vendor.business_name;
@@ -129,23 +115,19 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
         vendor.orders += 1;
         vendor.revenue += order.total;
       });
-
       const topVendors = Array.from(vendorStats.entries())
         .map(([name, data]) => ({ name, orders: data.orders, revenue: data.revenue }))
         .sort((a, b) => b.revenue - a.revenue)
         .slice(0, 10);
-
       // Orders by status
       const statusCounts = new Map();
       ordersData?.forEach(order => {
         statusCounts.set(order.status, (statusCounts.get(order.status) || 0) + 1);
       });
-
       const ordersByStatus = Array.from(statusCounts.entries()).map(([status, count]) => ({
         status,
         count
       }));
-
       setAnalytics({
         dailyOrders,
         topProducts,
@@ -160,7 +142,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
       setLoading(false);
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -168,11 +149,9 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (loading) {
     return <div className="p-6">Loading analytics...</div>;
   }
-
   return (
     <div className="space-y-6">
       {/* Time Range Selector */}
@@ -188,7 +167,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
           <option value="90d">Last 90 days</option>
         </select>
       </div>
-
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-xl p-6 border">
@@ -207,7 +185,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
             <span className="text-gray-500 ml-1">vs last period</span>
           </div>
         </div>
-
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between">
             <div>
@@ -224,7 +201,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
             <span className="text-gray-500 ml-1">vs last period</span>
           </div>
         </div>
-
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between">
             <div>
@@ -241,7 +217,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
             <span className="text-gray-500 ml-1">vs last period</span>
           </div>
         </div>
-
         <div className="bg-white rounded-xl p-6 border">
           <div className="flex items-center justify-between">
             <div>
@@ -259,7 +234,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
           </div>
         </div>
       </div>
-
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Daily Orders Chart */}
@@ -277,7 +251,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
             ))}
           </div>
         </div>
-
         {/* Order Status Distribution */}
         <div className="bg-white rounded-xl p-6 border">
           <h3 className="text-lg font-semibold mb-4">Order Status Distribution</h3>
@@ -299,7 +272,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
           </div>
         </div>
       </div>
-
       {/* Top Performers */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Products */}
@@ -322,7 +294,6 @@ export default function AnalyticsDashboard({ platformStats }: AnalyticsDashboard
             ))}
           </div>
         </div>
-
         {/* Top Vendors */}
         <div className="bg-white rounded-xl p-6 border">
           <h3 className="text-lg font-semibold mb-4">Top Vendors</h3>

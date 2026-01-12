@@ -3,7 +3,6 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { sanitize } from '../../lib/sanitize';
 import { Package, Clock, CheckCircle, Truck, AlertCircle, Eye, RefreshCw, User, Phone, MapPin, DollarSign } from 'lucide-react';
-
 interface VendorOrder {
   id: string;
   order_number: string;
@@ -21,11 +20,9 @@ interface VendorOrder {
   items: Array<{ product_name: string; quantity: number; unit_price: number; total_price: number }>;
   payment: { status: string; payment_method: string; proof_image_url: string };
 }
-
 interface VendorOrderManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function VendorOrderManagement({ onNavigate }: VendorOrderManagementProps) {
   const { user } = useAuth();
   const [orders, setOrders] = useState<VendorOrder[]>([]);
@@ -33,15 +30,12 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
   const [refreshing, setRefreshing] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<VendorOrder | null>(null);
   const [statusFilter, setStatusFilter] = useState('all');
-
   useEffect(() => {
     fetchOrders();
     setupRealTimeUpdates();
   }, [statusFilter]);
-
   const fetchOrders = async () => {
     if (!user) return;
-    
     setLoading(true);
     try {
       // Get vendor profile first
@@ -50,12 +44,10 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
         .select('id')
         .eq('user_id', user.id)
         .single();
-
       if (!vendorProfile) {
         setOrders([]);
         return;
       }
-
       let query = supabase
         .from('orders')
         .select(`
@@ -72,11 +64,9 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
         `)
         .eq('vendor_id', vendorProfile.id)
         .order('created_at', { ascending: false });
-
       if (statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
       }
-
       const { data } = await query;
       setOrders(data || []);
     } catch (error) {
@@ -85,13 +75,11 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
       setLoading(false);
     }
   };
-
   const refreshData = async () => {
     setRefreshing(true);
     await fetchOrders();
     setRefreshing(false);
   };
-
   const setupRealTimeUpdates = () => {
     const subscription = supabase
       .channel('vendor-orders')
@@ -103,10 +91,8 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
         fetchOrders();
       })
       .subscribe();
-
     return () => subscription.unsubscribe();
   };
-
   const getStatusColor = (status: string) => {
     const colors = {
       pending: 'bg-yellow-100 text-yellow-800',
@@ -119,7 +105,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
     };
     return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
-
   const getStatusIcon = (status: string) => {
     const icons = {
       pending: <Clock className="w-4 h-4" />,
@@ -132,7 +117,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
     };
     return icons[status as keyof typeof icons] || <Clock className="w-4 h-4" />;
   };
-
   const formatPrice = (price: number) => {
     if (!price || isNaN(price)) return '0 RWF';
     return new Intl.NumberFormat('en-RW', {
@@ -141,7 +125,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center">
@@ -149,44 +132,41 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
       </div>
     );
   }
-
   return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <div className="p-3 sm:p-6">
+      {/* Mobile-Optimized Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div>
-          <h1 className="text-2xl font-bold">My Orders</h1>
-          <p className="text-gray-500">{orders.length} orders found</p>
+          <h1 className="text-xl sm:text-2xl font-bold">My Orders</h1>
+          <p className="text-sm sm:text-base text-gray-500">{orders.length} orders found</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full sm:w-auto">
           <button
             onClick={refreshData}
             disabled={refreshing}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2 disabled:opacity-50 text-sm sm:text-base touch-manipulation"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            <span>Refresh</span>
           </button>
         </div>
       </div>
-
-      {/* Status Filters */}
-      <div className="flex flex-wrap gap-2 mb-6">
+      {/* Mobile-Optimized Status Filters */}
+      <div className="flex flex-wrap gap-2 mb-4 sm:mb-6">
         {['all', 'pending', 'confirmed', 'processing', 'ready_for_pickup', 'out_for_delivery', 'delivered'].map((status) => (
           <button
             key={status}
             onClick={() => setStatusFilter(status)}
-            className={`px-3 py-1 rounded-full text-sm font-medium transition ${
+            className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition touch-manipulation ${
               statusFilter === status
                 ? 'bg-blue-600 text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
-            {status.replace(/_/g, ' ').toUpperCase()}
+            {status === 'all' ? 'ALL' : status.replace(/_/g, ' ').toUpperCase()}
           </button>
         ))}
       </div>
-
       {/* Orders List */}
       <div className="grid gap-4">
         {orders.length === 0 ? (
@@ -195,37 +175,35 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
           </div>
         ) : (
           orders.map((order) => (
-            <div key={order.id} className="bg-white rounded-lg border p-6 hover:shadow-md transition">
-              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                {/* Order Info */}
+            <div key={order.id} className="bg-white rounded-lg border p-3 sm:p-6 hover:shadow-md transition">
+              <div className="flex flex-col gap-3 sm:gap-4">
+                {/* Mobile-Optimized Order Info */}
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-semibold text-lg">#{order.order_number}</h3>
-                    <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(order.status)}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+                    <h3 className="font-semibold text-base sm:text-lg">#{order.order_number}</h3>
+                    <div className={`inline-flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getStatusColor(order.status)} w-fit`}>
                       {getStatusIcon(order.status)}
-                      {order.status.replace(/_/g, ' ').toUpperCase()}
+                      <span className="hidden xs:inline">{order.status.replace(/_/g, ' ').toUpperCase()}</span>
                     </div>
                   </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="grid grid-cols-1 gap-2 sm:gap-3 text-sm">
                     <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-gray-400" />
-                      <span>{sanitize.html(order.customer_name)}</span>
+                      <User className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                      <span className="truncate">{sanitize.html(order.customer_name)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-gray-400" />
+                      <Phone className="w-4 h-4 text-gray-400 flex-shrink-0" />
                       <span>{sanitize.html(order.customer_phone)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-gray-400" />
-                      <span>{sanitize.html(order.delivery_address)}</span>
+                      <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                      <span className="truncate">{sanitize.html(order.delivery_address)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-gray-400" />
+                      <DollarSign className="w-4 h-4 text-gray-400 flex-shrink-0" />
                       <span className="font-semibold text-green-600">{formatPrice(order.total)}</span>
                     </div>
                   </div>
-
                   {/* Items Preview */}
                   <div className="mt-3">
                     <p className="text-sm text-gray-500 mb-1">Items ({order.items.length}):</p>
@@ -241,7 +219,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                       )}
                     </div>
                   </div>
-
                   {/* Order Status Info */}
                   <div className="mt-3 text-sm">
                     {order.status === 'pending' && (
@@ -262,7 +239,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                     {order.status === 'delivered' && (
                       <p className="text-green-600">✅ Successfully delivered</p>
                     )}
-                    
                     {/* Payment Status */}
                     {order.payment && (
                       <div className="mt-2 flex items-center gap-2">
@@ -282,15 +258,14 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                     )}
                   </div>
                 </div>
-
-                {/* Actions */}
-                <div className="flex flex-col gap-2 min-w-[200px]">
+                {/* Mobile-Optimized Actions */}
+                <div className="flex gap-2 w-full sm:w-auto">
                   <button
                     onClick={() => setSelectedOrder(order)}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2"
+                    className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2 text-sm sm:text-base touch-manipulation"
                   >
                     <Eye className="w-4 h-4" />
-                    View Details
+                    <span>View Details</span>
                   </button>
                 </div>
               </div>
@@ -298,7 +273,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
           ))
         )}
       </div>
-
       {/* Order Details Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -316,7 +290,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                 ×
               </button>
             </div>
-
             <div className="p-6 space-y-6">
               {/* Status */}
               <div className="bg-gray-50 rounded-lg p-4">
@@ -326,7 +299,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                   {selectedOrder.status.replace(/_/g, ' ').toUpperCase()}
                 </div>
               </div>
-
               {/* Customer Information */}
               <div className="bg-white border rounded-lg p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -350,7 +322,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                   )}
                 </div>
               </div>
-
               {/* Delivery Information */}
               <div className="bg-white border rounded-lg p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -370,7 +341,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                   )}
                 </div>
               </div>
-
               {/* Payment Information */}
               {selectedOrder.payment && (
                 <div className="bg-white border rounded-lg p-4">
@@ -411,7 +381,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                       <p className="text-sm text-gray-500">{selectedOrder.payment.payer_phone || selectedOrder.customer_phone}</p>
                     </div>
                   </div>
-                  
                   {/* Payment Proof Images */}
                   {selectedOrder.payment.proof_image_url && selectedOrder.payment.proof_image_url.trim() && (
                     <div className="mt-4 pt-4 border-t">
@@ -441,7 +410,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                       <p className="text-xs text-gray-500 mt-2">Click on any image to view full size</p>
                     </div>
                   )}
-                  
                   {(!selectedOrder.payment.proof_image_url || !selectedOrder.payment.proof_image_url.trim()) && (
                     <div className="mt-4 pt-4 border-t">
                       <p className="text-sm text-gray-500 italic">No payment proof uploaded yet</p>
@@ -449,7 +417,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                   )}
                 </div>
               )}
-
               {/* Order Items */}
               <div className="bg-white border rounded-lg p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -488,7 +455,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                     </div>
                   ))}
                 </div>
-                
                 {/* Order Summary */}
                 <div className="mt-4 pt-4 border-t space-y-2">
                   <div className="flex justify-between text-sm">
@@ -507,7 +473,6 @@ export default function VendorOrderManagement({ onNavigate }: VendorOrderManagem
                   </div>
                 </div>
               </div>
-
               {/* Actions */}
               <div className="flex justify-end gap-3 pt-4 border-t">
                 <button

@@ -1,10 +1,8 @@
 // PRODUCTION EXAMPLES - Enterprise Realtime Integration
-
 import React, { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useProductsRealtime, useDeliveryRealtime, useOrdersRealtime } from '@/realtime/hooks'
 import { useBufferedUpdates } from '@/realtime/useBufferedUpdates'
-
 interface Product {
   id: string
   name: string
@@ -12,7 +10,6 @@ interface Product {
   stock_quantity: number
   is_active: boolean
 }
-
 interface DeliveryTrackingItem {
   id: string
   order_id: string
@@ -20,7 +17,6 @@ interface DeliveryTrackingItem {
   location: string
   created_at: string
 }
-
 interface Order {
   id: string
   order_number: string
@@ -29,13 +25,11 @@ interface Order {
   total: number
   created_at: string
 }
-
 // Example A: Product Catalog with Stock Updates
 export function ProductCatalog() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
   // EXISTING LOGIC - Keep unchanged
   useEffect(() => {
     async function fetchProducts() {
@@ -45,7 +39,6 @@ export function ProductCatalog() {
           .from('products')
           .select('*')
           .eq('is_active', true)
-        
         if (error) throw error
         if (data) setProducts(data)
       } catch (err) {
@@ -57,7 +50,6 @@ export function ProductCatalog() {
     }
     fetchProducts()
   }, [])
-
   // NEW: Add realtime for stock updates
   useProductsRealtime<Product>(
     (product) => {
@@ -66,10 +58,8 @@ export function ProductCatalog() {
       ))
     }
   )
-
   if (loading) return <div>Loading products...</div>
   if (error) return <div>Error: {error}</div>
-
   return (
     <div className="grid grid-cols-4 gap-4">
       {products.map(product => (
@@ -85,12 +75,10 @@ export function ProductCatalog() {
     </div>
   )
 }
-
 // Example B: Delivery Tracking with Buffered Updates
 export function DeliveryTracking({ orderId }: { orderId: string }) {
   const [tracking, setTracking] = useState<DeliveryTrackingItem[]>([])
   const [loading, setLoading] = useState(true)
-
   // EXISTING LOGIC - Keep unchanged
   useEffect(() => {
     async function fetchTracking() {
@@ -101,7 +89,6 @@ export function DeliveryTracking({ orderId }: { orderId: string }) {
           .select('*')
           .eq('order_id', orderId)
           .order('created_at', { ascending: false })
-        
         if (error) throw error
         if (data) setTracking(data)
       } catch (err) {
@@ -112,7 +99,6 @@ export function DeliveryTracking({ orderId }: { orderId: string }) {
     }
     fetchTracking()
   }, [orderId])
-
   // NEW: Buffered updates for frequent changes
   const applyUpdates = useBufferedUpdates<DeliveryTrackingItem>(
     (updates) => {
@@ -125,7 +111,6 @@ export function DeliveryTracking({ orderId }: { orderId: string }) {
     },
     500
   )
-
   useDeliveryRealtime<DeliveryTrackingItem>(
     // onInsert
     (tracking) => {
@@ -136,9 +121,7 @@ export function DeliveryTracking({ orderId }: { orderId: string }) {
     // onUpdate
     applyUpdates
   )
-
   if (loading) return <div>Loading tracking...</div>
-
   return (
     <div className="space-y-2">
       {tracking.map(item => (
@@ -151,12 +134,10 @@ export function DeliveryTracking({ orderId }: { orderId: string }) {
     </div>
   )
 }
-
 // Example C: Vendor Dashboard with Order Updates
 export function VendorDashboard() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
-
   // EXISTING LOGIC - Keep unchanged
   useEffect(() => {
     async function fetchVendorOrders() {
@@ -167,7 +148,6 @@ export function VendorDashboard() {
           .select('*')
           .eq('vendor_id', 'current-vendor-id')
           .order('created_at', { ascending: false })
-        
         if (error) throw error
         if (data) setOrders(data)
       } catch (err) {
@@ -178,7 +158,6 @@ export function VendorDashboard() {
     }
     fetchVendorOrders()
   }, [])
-
   // NEW: Realtime order updates
   useOrdersRealtime<Order>(
     // onInsert
@@ -194,9 +173,7 @@ export function VendorDashboard() {
       }
     }
   )
-
   if (loading) return <div>Loading orders...</div>
-
   const getStatusClass = (status: string) => {
     switch (status) {
       case 'pending': return 'bg-yellow-100 text-yellow-800'
@@ -204,14 +181,12 @@ export function VendorDashboard() {
       default: return 'bg-green-100 text-green-800'
     }
   }
-
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
         <span className="text-sm text-gray-600">Live Updates Active</span>
       </div>
-      
       {orders.map(order => (
         <div key={order.id} className="border p-4 rounded">
           <div className="flex justify-between items-center">

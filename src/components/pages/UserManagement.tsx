@@ -4,20 +4,19 @@ import { User } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { Lock, Mail, RefreshCw } from 'lucide-react';
-
 interface UserManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function UserManagement({ onNavigate }: UserManagementProps) {
   const { user: currentUser, isLoading: authLoading } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [changingRole, setChangingRole] = useState<string | null>(null);
   const [resettingPassword, setResettingPassword] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
-
   // Show loading while auth is loading
   if (authLoading) {
     return (
@@ -29,79 +28,85 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
       </div>
     );
   }
-
   useEffect(() => {
     loadUsers();
   }, []);
-
-  const loadUsers = async () => {
+  const loadUsers = async (page = 0, append = false) => {
     try {
-      console.log('Loading users...');
-      const { data, error } = await UserService.getAllUsers();
-      console.log('Users response:', { data, error, count: data?.length });
+      const { data, error } = await supabase.rpc('get_all_users_admin', {
+        p_limit: 50,
+        p_offset: page * 50
+      });
       
       if (error) {
-        console.error('Error from UserService:', error);
-        alert(`Failed to load users: ${error.message || 'Unknown error'}`);
+        console.error('Error from RPC:', error);
+        alert(`Failed to load users: ${error.message}`);
         setUsers([]);
+        setHasMore(false);
       } else if (data) {
-        console.log('Setting users:', data.length);
-        setUsers(data);
+        if (append) {
+          setUsers(prev => [...prev, ...data]);
+        } else {
+          setUsers(data);
+        }
+        setHasMore(data.length === 50);
+        setCurrentPage(page);
       } else {
-        console.log('No data returned');
         setUsers([]);
+        setHasMore(false);
       }
     } catch (error) {
       console.error('Error loading users:', error);
       alert(`Failed to load users: ${error instanceof Error ? error.message : 'Unknown error'}`);
       setUsers([]);
+      setHasMore(false);
     } finally {
       setLoading(false);
     }
   };
-
   const handleRoleChange = async (userId: string, newRole: 'customer' | 'vendor' | 'rider' | 'admin') => {
     if (!userId || !newRole) {
       alert('Invalid user or role selection');
       return;
     }
-
     if (userId === currentUser?.id && newRole !== currentUser.role) {
       if (!confirm('You are changing your own role. This will affect your access. Continue?')) {
         return;
       }
     }
-
     setChangingRole(userId);
     try {
-      const result = await UserService.changeUserRole(userId, newRole);
-      if (result.success) {
+      const { data, error } = await supabase.rpc('admin_change_user_role', {
+        p_target_user_id: userId,
+        p_new_role: newRole
+      });
+      
+      if (error) {
+        throw error;
+      }
+      
+      if (data?.success) {
         // Update local state
         setUsers(users.map(user =>
           user.id === userId ? { ...user, role: newRole, updated_at: new Date().toISOString() } : user
         ));
-
-        // Show success message
         alert(`User role changed to ${newRole} successfully`);
       } else {
-        alert(`Failed to change role: ${result.error}`);
+        alert(`Failed to change role: ${data?.error || 'Unknown error'}`);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error changing role:', error);
-      alert('Failed to change user role. Please try again.');
+      alert(`Failed to change role: ${error.message || 'Unknown error'}`);
     } finally {
       setChangingRole(null);
     }
   };
-
   const handlePasswordReset = async (userEmail: string) => {
     const user = users.find(u => u.email === userEmail);
     if (!user) return;
-
     setResettingPassword(user.id);
     setResetSuccess(null);
     setResetError(null);
-
     try {
       const result = await UserService.adminResetPassword(userEmail);
       if (result.success) {
@@ -119,7 +124,6 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
       setResettingPassword(null);
     }
   };
-
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'admin': return 'bg-red-100 text-red-800';
@@ -128,7 +132,6 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
       default: return 'bg-gray-100 text-gray-800';
     }
   };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 p-3 sm:p-6">
@@ -154,7 +157,6 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gray-50 p-3 sm:p-6">
       <div className="max-w-7xl mx-auto">
@@ -167,7 +169,6 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
             ← Back to Dashboard
           </button>
         </div>
-
         <div className="bg-white rounded-lg shadow overflow-hidden">
           <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -176,55 +177,34 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
               </h2>
               <div className="flex gap-2">
                 <button
-                  onClick={async () => {
-                    console.log('=== DEBUG INFO ===');
-                    console.log('Current user:', currentUser);
-                    console.log('Current user role:', currentUser?.role);
-                    console.log('Users state:', users);
-                    
-                    // Test direct database query
-                    try {
-                      const { data: directUsers, error: directError } = await supabase
-                        .from('users')
-                        .select('*')
-                        .limit(5);
-                      console.log('Direct query result:', { directUsers, directError });
-                    } catch (err) {
-                      console.error('Direct query failed:', err);
-                    }
-                    
-                    // Clear cache and reload
-                    localStorage.removeItem('cache_all_users');
-                    await loadUsers();
-                  }}
-                  className="px-3 py-2 text-purple-600 hover:bg-purple-50 rounded-lg transition flex items-center gap-2 text-xs sm:text-sm"
-                >
-                  🐛 Debug
-                </button>
-                <button
-                  onClick={loadUsers}
+                  onClick={() => loadUsers(0, false)}
                   className="px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition flex items-center gap-2 text-xs sm:text-sm"
                 >
                   <RefreshCw className="w-3 h-3 sm:w-4 sm:h-4" />
                   <span className="hidden sm:inline">Refresh</span>
                 </button>
+                {hasMore && (
+                  <button
+                    onClick={() => loadUsers(currentPage + 1, true)}
+                    className="px-3 py-2 text-green-600 hover:bg-green-50 rounded-lg transition text-xs sm:text-sm"
+                  >
+                    Load More
+                  </button>
+                )}
               </div>
             </div>
-
             {resetSuccess && (
               <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
                 <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
                 <span className="text-green-600 text-xs sm:text-sm">{resetSuccess}</span>
               </div>
             )}
-
             {resetError && (
               <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
                 <span className="text-red-600 text-xs sm:text-sm">{resetError}</span>
               </div>
             )}
           </div>
-
           <div className="divide-y divide-gray-200">
             {users.map((user) => (
               <div key={user.id} className="p-4 sm:p-6 hover:bg-gray-50">
@@ -236,7 +216,14 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
                       </span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{user.full_name}</h3>
+                      <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">
+                        {user.full_name || 'Anonymous'}
+                        {!user.full_name && (
+                          <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">
+                            Missing Name
+                          </span>
+                        )}
+                      </h3>
                       <p className="text-xs sm:text-sm text-gray-500 truncate">{user.email}</p>
                       {user.phone && (
                         <p className="text-xs sm:text-sm text-gray-500">{user.phone}</p>
@@ -258,7 +245,6 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
                       </div>
                     </div>
                   </div>
-
                   <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                     <select
                       value={user.role}
@@ -271,7 +257,6 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
                       <option value="rider">Rider</option>
                       <option value="admin">Admin</option>
                     </select>
-
                     <button
                       onClick={() => handlePasswordReset(user.email)}
                       disabled={resettingPassword === user.id}
@@ -285,13 +270,11 @@ export default function UserManagement({ onNavigate }: UserManagementProps) {
                       )}
                       <span className="hidden sm:inline">Reset</span>
                     </button>
-
                     {changingRole === user.id && (
                       <div className="text-xs sm:text-sm text-blue-600">Updating...</div>
                     )}
                   </div>
                 </div>
-
                 <div className="mt-2 sm:mt-3 text-xs text-gray-500">
                   <span className="block sm:inline">Created: {new Date(user.created_at).toLocaleDateString()}</span>
                   {user.updated_at && (

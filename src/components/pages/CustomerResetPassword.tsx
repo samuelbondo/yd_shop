@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Lock, Eye, EyeOff, ArrowLeft, Check, AlertCircle } from 'lucide-react';
-
 interface CustomerResetPasswordProps {
   onBack: () => void;
 }
-
 export default function CustomerResetPassword({ onBack }: CustomerResetPasswordProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -15,41 +13,33 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
   const [sessionEstablished, setSessionEstablished] = useState(false);
   const [processing, setProcessing] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-
   useEffect(() => {
     const checkForSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      
       if (session) {
         setSessionEstablished(true);
       } else {
         setError('Reset link is invalid or expired. Please request a new one.');
       }
-      
       setProcessing(false);
     };
-
     const timer = setTimeout(checkForSession, 1000);
     return () => clearTimeout(timer);
   }, []);
-
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
-
     if (password !== confirmPassword) {
       setError('Passwords do not match');
       setIsLoading(false);
       return;
     }
-
     if (password.length < 6) {
       setError('Password must be at least 6 characters');
       setIsLoading(false);
       return;
     }
-
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) {
@@ -63,7 +53,6 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
       setIsLoading(false);
     }
   };
-
   if (success) {
     return (
       <div className="max-w-md mx-auto p-4">
@@ -83,7 +72,6 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
       </div>
     );
   }
-
   return (
     <div className="max-w-md mx-auto p-4">
       <button 
@@ -93,7 +81,6 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
         <ArrowLeft className="w-4 h-4" />
         Back to Profile
       </button>
-
       <div className="bg-white rounded-xl border shadow-sm p-6">
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-3">
@@ -104,14 +91,12 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
             {processing ? 'Checking login status...' : 'Enter your new password'}
           </p>
         </div>
-
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
             <span className="text-red-600 text-sm">{error}</span>
           </div>
         )}
-
         {processing ? (
           <div className="text-center py-6">
             <div className="animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-3"></div>
@@ -140,7 +125,6 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
                 </button>
               </div>
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
               <div className="relative">
@@ -155,7 +139,6 @@ export default function CustomerResetPassword({ onBack }: CustomerResetPasswordP
                 />
               </div>
             </div>
-
             <button
               type="submit"
               disabled={isLoading}

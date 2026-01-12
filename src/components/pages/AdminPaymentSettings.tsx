@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { CreditCard, Smartphone, Save, Building, Settings } from 'lucide-react';
-
 interface AdminPaymentSettings {
   business_name: string;
   momo_number: string;
@@ -11,7 +10,6 @@ interface AdminPaymentSettings {
   airtel_name: string;
   payment_instructions: string;
 }
-
 export default function AdminPaymentSettings() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -24,13 +22,11 @@ export default function AdminPaymentSettings() {
     airtel_name: '',
     payment_instructions: ''
   });
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchSettings();
     }
   }, [user]);
-
   const fetchSettings = async () => {
     setLoading(true);
     try {
@@ -39,11 +35,9 @@ export default function AdminPaymentSettings() {
         .select('value')
         .eq('key', 'admin_payment_settings')
         .single();
-
       if (error && error.code !== 'PGRST116') {
         console.error('Error fetching admin payment settings:', error);
       }
-
       if (data?.value) {
         setSettings(data.value);
       }
@@ -53,7 +47,6 @@ export default function AdminPaymentSettings() {
       setLoading(false);
     }
   };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setSettings(prev => ({
@@ -61,11 +54,9 @@ export default function AdminPaymentSettings() {
       [name]: value
     }));
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id || user.role !== 'admin') return;
-
     setSaving(true);
     try {
       const { error } = await supabase
@@ -77,7 +68,6 @@ export default function AdminPaymentSettings() {
           updated_by: user.id,
           updated_at: new Date().toISOString()
         });
-
       if (error) throw error;
       alert('Admin payment settings updated successfully!');
     } catch (error) {
@@ -87,7 +77,6 @@ export default function AdminPaymentSettings() {
       setSaving(false);
     }
   };
-
   if (user?.role !== 'admin') {
     return (
       <div className="p-6 text-center">
@@ -95,7 +84,6 @@ export default function AdminPaymentSettings() {
       </div>
     );
   }
-
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center">
@@ -103,7 +91,6 @@ export default function AdminPaymentSettings() {
       </div>
     );
   }
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="bg-white rounded-xl border shadow-sm">
@@ -115,7 +102,6 @@ export default function AdminPaymentSettings() {
           </h2>
           <p className="text-gray-600 mt-1">Configure payment details for admin-owned products</p>
         </div>
-
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Business Info */}
           <div className="bg-blue-50 rounded-lg p-6 border border-blue-200">
@@ -128,7 +114,6 @@ export default function AdminPaymentSettings() {
                 <p className="text-sm text-gray-600">Official store details</p>
               </div>
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Business Name *
@@ -143,7 +128,6 @@ export default function AdminPaymentSettings() {
               />
             </div>
           </div>
-
           {/* MTN MoMo Settings */}
           <div className="bg-orange-50 rounded-lg p-6 border border-orange-200">
             <div className="flex items-center gap-3 mb-4">
@@ -155,7 +139,6 @@ export default function AdminPaymentSettings() {
                 <p className="text-sm text-gray-600">Official MTN MoMo account</p>
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -171,7 +154,6 @@ export default function AdminPaymentSettings() {
                   required
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Account Holder Name *
@@ -188,7 +170,6 @@ export default function AdminPaymentSettings() {
               </div>
             </div>
           </div>
-
           {/* Airtel Money Settings */}
           <div className="bg-red-50 rounded-lg p-6 border border-red-200">
             <div className="flex items-center gap-3 mb-4">
@@ -200,7 +181,6 @@ export default function AdminPaymentSettings() {
                 <p className="text-sm text-gray-600">Official Airtel Money account</p>
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -215,7 +195,6 @@ export default function AdminPaymentSettings() {
                   placeholder="073XXXXXXX"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Account Holder Name
@@ -231,7 +210,6 @@ export default function AdminPaymentSettings() {
               </div>
             </div>
           </div>
-
           {/* Payment Instructions */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -246,7 +224,6 @@ export default function AdminPaymentSettings() {
               placeholder="Instructions for customers when making payments to admin products..."
             />
           </div>
-
           {/* Action Buttons */}
           <div className="flex gap-4 pt-4">
             <button

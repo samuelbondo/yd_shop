@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { CacheService } from '@/lib/cacheService';
-
 interface PlatformSettings {
   platform_name: string;
   platform_description: string;
@@ -16,12 +15,10 @@ interface PlatformSettings {
   maintenance_mode: boolean;
   allow_new_registrations: boolean;
 }
-
 interface PlatformContextType {
   settings: PlatformSettings;
   refreshSettings: () => void;
 }
-
 const defaultSettings: PlatformSettings = {
   platform_name: 'Young Devs Market',
   platform_description: 'Multi-vendor e-commerce platform for Rwanda',
@@ -36,17 +33,13 @@ const defaultSettings: PlatformSettings = {
   maintenance_mode: false,
   allow_new_registrations: true
 };
-
 const PlatformContext = createContext<PlatformContextType>({
   settings: defaultSettings,
   refreshSettings: () => {}
 });
-
 export const usePlatform = () => useContext(PlatformContext);
-
 export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<PlatformSettings>(defaultSettings);
-
   const fetchSettings = async () => {
     try {
       const cacheKey = 'platform_settings';
@@ -55,14 +48,11 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSettings(cached);
         return;
       }
-
       const { data } = await supabase
         .from('system_settings')
         .select('*');
-
       if (data) {
         const settingsMap = new Map(data.map(s => [s.key, s.value]));
-        
         const newSettings = {
           platform_name: settingsMap.get('platform_info')?.name || defaultSettings.platform_name,
           platform_description: settingsMap.get('platform_info')?.description || defaultSettings.platform_description,
@@ -77,7 +67,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           maintenance_mode: settingsMap.get('platform_status')?.maintenance_mode || defaultSettings.maintenance_mode,
           allow_new_registrations: settingsMap.get('platform_status')?.allow_new_registrations || defaultSettings.allow_new_registrations
         };
-        
         setSettings(newSettings);
         CacheService.set(cacheKey, newSettings, 5);
       }
@@ -85,11 +74,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       console.error('Error fetching platform settings:', error);
     }
   };
-
   useEffect(() => {
     fetchSettings();
   }, []);
-
   return (
     <PlatformContext.Provider value={{ settings, refreshSettings: fetchSettings }}>
       {children}

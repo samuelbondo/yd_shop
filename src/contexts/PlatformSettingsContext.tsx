@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { CacheService } from '@/lib/cacheService';
-
 interface PlatformSettings {
   platform_name: string;
   platform_description: string;
@@ -9,7 +8,6 @@ interface PlatformSettings {
   support_phone: string;
   maintenance_mode: boolean;
 }
-
 interface BannerSettings {
   show_banner: boolean;
   auto_play: boolean;
@@ -23,7 +21,6 @@ interface BannerSettings {
     text_color: string;
   }>;
 }
-
 interface PlatformSettingsContextType {
   settings: PlatformSettings;
   bannerSettings: BannerSettings;
@@ -32,7 +29,6 @@ interface PlatformSettingsContextType {
   loading: boolean;
   ready: boolean; // Added ready state
 }
-
 const defaultSettings: PlatformSettings = {
   platform_name: 'Young Devs Market',
   platform_description: 'Rwanda\'s #1 Student Marketplace',
@@ -40,7 +36,6 @@ const defaultSettings: PlatformSettings = {
   support_phone: '+250 788 000 000',
   maintenance_mode: false
 };
-
 const defaultBannerSettings: BannerSettings = {
   show_banner: true,
   auto_play: true,
@@ -53,10 +48,17 @@ const defaultBannerSettings: BannerSettings = {
       button_text: 'Shop Now',
       background_image: '',
       text_color: '#FFFFFF'
+    },
+    {
+      id: '2',
+      title: 'Quality Products for Students',
+      subtitle: 'Find everything you need at affordable prices',
+      button_text: 'Explore Now',
+      background_image: '',
+      text_color: '#FFFFFF'
     }
   ]
 };
-
 const PlatformSettingsContext = createContext<PlatformSettingsContextType>({
   settings: defaultSettings,
   bannerSettings: defaultBannerSettings,
@@ -65,69 +67,65 @@ const PlatformSettingsContext = createContext<PlatformSettingsContextType>({
   loading: false,
   ready: false // Added ready default
 });
-
 export const usePlatformSettings = () => useContext(PlatformSettingsContext);
-
 export const PlatformSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<PlatformSettings>(defaultSettings);
   const [bannerSettings, setBannerSettings] = useState<BannerSettings>(defaultBannerSettings);
   const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(true); // Start ready immediately
-
+  const fetchedRef = useRef(false);
   const fetchSettings = async () => {
     try {
-      // Set ready immediately with defaults - NEVER block UI
-      setSettings(defaultSettings);
-      setBannerSettings(defaultBannerSettings);
-      setReady(true); // CRITICAL: Always set ready
-      setLoading(false);
+      setLoading(true);
       
+      // Clear cache to ensure fresh data
       const platformCacheKey = 'platform_settings_v2';
       const bannerCacheKey = 'banner_settings_v2';
+      CacheService.clear(platformCacheKey);
+      CacheService.clear(bannerCacheKey);
       
-      const cachedPlatform = CacheService.get(platformCacheKey);
-      const cachedBanner = CacheService.get(bannerCacheKey);
-      
-      if (cachedPlatform && cachedBanner) {
-        setSettings(cachedPlatform);
-        setBannerSettings(cachedBanner);
-        return;
-      }
-
-      // Try to fetch from database in background - non-blocking
+      // Fetch fresh data from database
       const { data: platformData } = await supabase
         .from('system_settings')
         .select('*')
         .eq('key', 'platform_settings')
         .maybeSingle();
-
+      
       const { data: bannerData } = await supabase
         .from('system_settings')
         .select('*')
         .eq('key', 'banner_settings')
         .maybeSingle();
       
+      console.log('🎨 Banner data from DB:', JSON.stringify(bannerData, null, 2));
+      
       const finalPlatformSettings = platformData?.value ? { ...defaultSettings, ...platformData.value } : defaultSettings;
-      const finalBannerSettings = bannerData?.value ? { ...defaultBannerSettings, ...bannerData.value } : defaultBannerSettings;
+      let finalBannerSettings = bannerData?.value ? { ...defaultBannerSettings, ...bannerData.value } : defaultBannerSettings;
+      
+      // Ensure banner is shown and has slides
+      finalBannerSettings.show_banner = true;
+      if (!finalBannerSettings.slides || finalBannerSettings.slides.length === 0) {
+        finalBannerSettings.slides = defaultBannerSettings.slides;
+      }
+      
+      console.log('🎨 Final banner settings:', JSON.stringify(finalBannerSettings, null, 2));
       
       setSettings(finalPlatformSettings);
       setBannerSettings(finalBannerSettings);
       
+      // Cache the fresh data
       CacheService.set(platformCacheKey, finalPlatformSettings, 5);
       CacheService.set(bannerCacheKey, finalBannerSettings, 5);
       
     } catch (error) {
       console.warn('Using default settings:', error);
-      // Always ensure defaults are set
       setSettings(defaultSettings);
-      setBannerSettings(defaultBannerSettings);
+      setBannerSettings({ ...defaultBannerSettings, show_banner: true });
     } finally {
-      // CRITICAL: Always set ready and loading false
       setReady(true);
       setLoading(false);
     }
   };
-
   const saveBannerSettings = async (newSettings: BannerSettings) => {
     try {
       // Try to save to database
@@ -138,48 +136,32 @@ export const PlatformSettingsProvider: React.FC<{ children: React.ReactNode }> =
           value: newSettings,
           updated_at: new Date().toISOString()
         });
-      
       if (error) throw error;
-      
-      // Update local state
+
+      // Clear banner cache immediately so changes are visible
+      CacheService.clear('banner_settings_v2');
+
+      // Update local state immediately to prevent need for refetch
       setBannerSettings(newSettings);
+
+      console.log('🎨 Banner settings saved and cache cleared:', JSON.stringify(newSettings, null, 2));
     } catch (error) {
       console.error('Error saving banner settings:', error);
       throw error;
     }
   };
-
   const refreshSettings = () => {
-    fetchSettings();
+    // ❌ TEMPORARILY DISABLED - causing infinite loop
+    // fetchSettings();
   };
-
   useEffect(() => {
+    console.log('[PlatformSettings deps]', 'mounting once');
+    if (fetchedRef.current) return;
+    fetchedRef.current = true;
+    
+    // ONLY initial fetch - NO REALTIME
     fetchSettings();
-
-    // Subscribe to settings changes
-    const subscription = supabase
-      .channel('platform-settings')
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'system_settings',
-        filter: 'key=eq.platform_settings'
-      }, () => {
-        fetchSettings();
-      })
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'system_settings',
-        filter: 'key=eq.banner_settings'
-      }, () => {
-        fetchSettings();
-      })
-      .subscribe();
-
-    return () => subscription.unsubscribe();
-  }, []);
-
+  }, []); // MUST BE EMPTY
   return (
     <PlatformSettingsContext.Provider value={{ settings, bannerSettings, refreshSettings, saveBannerSettings, loading, ready }}>
       {children}

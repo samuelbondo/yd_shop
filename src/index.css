@@ -7,6 +7,12 @@
 
 @layer base {
   :root {
+    /* Brand Colors */
+    --brand-primary: #FF8A00;
+    --brand-secondary: #FFC266;
+    --system-blue: #2F5BFF;
+    --text-dark: #1F2937;
+
     --background: 210 40% 98%;
     --foreground: 222.2 84% 4.9%;
 
@@ -129,4 +135,46 @@
 .markdown-preview ul,
 .markdown-preview ol {
   @apply my-4 ml-6;
+}
+
+/* Custom scrollbar utilities */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Brand-aligned component styles */
+.shop-now-btn {
+  background-color: var(--brand-primary);
+  color: #ffffff;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 138, 0, 0.12);
+}
+
+.hero h1 {
+  color: var(--text-dark);
+}
+
+.feature-icon {
+  color: var(--brand-secondary);
+}
+
+/* Mobile image optimization */
+@media (max-width: 640px) {
+  .product-image-container {
+    @apply bg-white;
+  }
+  
+  .product-image {
+    @apply object-cover;
+  }
 }

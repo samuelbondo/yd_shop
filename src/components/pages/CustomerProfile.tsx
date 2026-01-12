@@ -3,7 +3,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { User, Camera, Save, Phone, Mail, Calendar, Upload, Edit, Lock } from 'lucide-react';
 import CustomerResetPassword from './CustomerResetPassword';
-
 export default function CustomerProfile() {
   const { user, updateUser } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -14,15 +13,12 @@ export default function CustomerProfile() {
     phone: '',
     avatar_url: ''
   });
-
   const handleChangeEmail = () => {
     window.location.href = '/change-email';
   };
-
   if (showResetPassword) {
     return <CustomerResetPassword onBack={() => setShowResetPassword(false)} />;
   }
-
   useEffect(() => {
     if (user) {
       setFormData({
@@ -32,55 +28,44 @@ export default function CustomerProfile() {
       });
     }
   }, [user]);
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
       ...prev,
       [e.target.name]: e.target.value
     }));
   };
-
   const uploadAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
       setUploading(true);
-      
       if (!event.target.files || event.target.files.length === 0) {
         throw new Error('You must select an image to upload.');
       }
-
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const fileName = `${user?.id}-${Math.random()}.${fileExt}`;
       const filePath = `avatars/${fileName}`;
-
       const { error: uploadError } = await supabase.storage
         .from('user-avatars')
         .upload(filePath, file);
-
       if (uploadError) {
         throw uploadError;
       }
-
       const { data } = supabase.storage
         .from('user-avatars')
         .getPublicUrl(filePath);
-
       setFormData(prev => ({
         ...prev,
         avatar_url: data.publicUrl
       }));
-
     } catch (error: any) {
       alert('Error uploading avatar: ' + error.message);
     } finally {
       setUploading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-
     setLoading(true);
     try {
       // Role enforcement: users can only update their own profile, not role
@@ -91,20 +76,16 @@ export default function CustomerProfile() {
         updated_at: new Date().toISOString()
         // Note: role field is excluded - only admins can change roles
       };
-
       const { error } = await supabase
         .from('users')
         .update(updateData)
         .eq('id', user.id); // RLS ensures users can only update their own record
-
       if (error) throw error;
-
       // Update auth context with new data
       updateUser({
         ...user,
         ...updateData
       });
-
       alert('Profile updated successfully!');
     } catch (error: any) {
       console.error('Profile update error:', error);
@@ -113,12 +94,10 @@ export default function CustomerProfile() {
       setLoading(false);
     }
   };
-
   return (
     <div className="max-w-2xl mx-auto p-4">
       <div className="bg-white rounded-xl border shadow-sm p-4 sm:p-6">
         <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6">Profile Settings</h2>
-        
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           {/* Avatar Section */}
           <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
@@ -158,7 +137,6 @@ export default function CustomerProfile() {
               )}
             </div>
           </div>
-
           {/* Personal Information */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <div>
@@ -176,7 +154,6 @@ export default function CustomerProfile() {
                 required
               />
             </div>
-
             <div>
               <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
                 <Phone className="w-3 h-3 sm:w-4 sm:h-4 inline mr-1 sm:mr-2" />
@@ -192,7 +169,6 @@ export default function CustomerProfile() {
               />
             </div>
           </div>
-
           {/* Read-only fields */}
           <div className="space-y-4">
             <div>
@@ -218,7 +194,6 @@ export default function CustomerProfile() {
               </div>
               <p className="text-xs text-gray-500 mt-1">Click 'Change' to update your email address</p>
             </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
@@ -232,7 +207,6 @@ export default function CustomerProfile() {
                   readOnly
                 />
               </div>
-
               <div>
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
                   Last Updated
@@ -246,7 +220,6 @@ export default function CustomerProfile() {
               </div>
             </div>
           </div>
-
           {/* Account Status */}
           <div className="bg-gray-50 rounded-lg p-3 sm:p-4">
             <h3 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Account Status</h3>
@@ -271,7 +244,6 @@ export default function CustomerProfile() {
               </div>
             </div>
           </div>
-
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 pt-2 sm:pt-4">
             <button
@@ -282,7 +254,6 @@ export default function CustomerProfile() {
               <Save className="w-3 h-3 sm:w-4 sm:h-4" />
               {loading ? 'Updating...' : 'Update Profile'}
             </button>
-            
             <button
               type="button"
               onClick={() => {
@@ -298,7 +269,6 @@ export default function CustomerProfile() {
             </button>
           </div>
         </form>
-
         {/* Additional Info */}
         <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t">
           <h3 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Account Security</h3>
@@ -334,7 +304,6 @@ export default function CustomerProfile() {
               </button>
             </div>
           </div>
-          
           <h3 className="font-semibold text-gray-900 mb-2 sm:mb-3 mt-4 sm:mt-6 text-sm sm:text-base">Need Help?</h3>
           <p className="text-xs sm:text-sm text-gray-600 mb-2">
             If you have account issues or need assistance, please contact support.

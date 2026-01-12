@@ -1,20 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { CreditCard, Phone, User, Building } from 'lucide-react';
-
 interface VendorPaymentInfoProps {
   vendorId: string | null;
   productId: string;
 }
-
 export default function VendorPaymentInfo({ vendorId, productId }: VendorPaymentInfoProps) {
   const [paymentInfo, setPaymentInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     fetchPaymentInfo();
   }, [vendorId, productId]);
-
   const fetchPaymentInfo = async () => {
     setLoading(true);
     try {
@@ -25,7 +21,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
           .select('value')
           .eq('key', 'admin_payment_settings')
           .single();
-        
         if (data?.value) {
           setPaymentInfo({
             ...data.value,
@@ -50,7 +45,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
           .select('business_name, momo_number, momo_name, airtel_number, airtel_name, payment_instructions')
           .eq('id', vendorId)
           .single();
-        
         if (data) {
           setPaymentInfo({
             ...data,
@@ -64,7 +58,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
       setLoading(false);
     }
   };
-
   if (loading) {
     return (
       <div className="bg-gray-50 rounded-lg p-4">
@@ -75,7 +68,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
       </div>
     );
   }
-
   if (!paymentInfo) {
     return (
       <div className="bg-gray-50 rounded-lg p-4">
@@ -83,14 +75,12 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
       </div>
     );
   }
-
   return (
     <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
       <div className="flex items-center gap-2 mb-3">
         <CreditCard className="w-5 h-5 text-blue-600" />
         <h4 className="font-semibold text-blue-900">Payment Information</h4>
       </div>
-      
       <div className="space-y-2 text-sm">
         <div className="flex items-center gap-2">
           <Building className="w-4 h-4 text-blue-600" />
@@ -99,7 +89,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
             <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">Official Store</span>
           )}
         </div>
-        
         {paymentInfo.momo_number && (
           <div className="flex items-center gap-2">
             <Phone className="w-4 h-4 text-orange-600" />
@@ -109,7 +98,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
             )}
           </div>
         )}
-        
         {paymentInfo.airtel_number && (
           <div className="flex items-center gap-2">
             <Phone className="w-4 h-4 text-red-600" />
@@ -119,7 +107,6 @@ export default function VendorPaymentInfo({ vendorId, productId }: VendorPayment
             )}
           </div>
         )}
-        
         {paymentInfo.payment_instructions && (
           <div className="mt-3 p-2 bg-blue-100 rounded text-blue-800">
             <p className="text-xs">{paymentInfo.payment_instructions}</p>

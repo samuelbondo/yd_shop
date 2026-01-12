@@ -3,12 +3,10 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Plus, Edit, Trash2, X, Save, Package } from 'lucide-react';
 import { ProductVariant } from '../../types';
-
 interface ProductVariantsProps {
   productId: string;
   onClose: () => void;
 }
-
 export default function ProductVariants({ productId, onClose }: ProductVariantsProps) {
   const { user } = useAuth();
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -24,11 +22,9 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
     image_url: '',
     is_active: true
   });
-
   useEffect(() => {
     fetchVariants();
   }, [productId]);
-
   const fetchVariants = async () => {
     setLoading(true);
     try {
@@ -37,7 +33,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
         .select('*')
         .eq('product_id', productId)
         .order('created_at');
-
       if (error) {
         console.error('Error fetching variants:', error);
         // If table doesn't exist, show empty state
@@ -52,10 +47,8 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
       setLoading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     try {
       const variantData = {
         product_id: productId,
@@ -67,22 +60,18 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
         image_url: formData.image_url || null,
         is_active: formData.is_active
       };
-
       if (editingVariant) {
         const { error } = await supabase
           .from('product_variants')
           .update(variantData)
           .eq('id', editingVariant.id);
-        
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('product_variants')
           .insert(variantData);
-        
         if (error) throw error;
       }
-
       resetForm();
       fetchVariants();
     } catch (error) {
@@ -90,7 +79,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
       alert('Error saving variant. Please try again.');
     }
   };
-
   const resetForm = () => {
     setFormData({
       name: '',
@@ -104,7 +92,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
     setEditingVariant(null);
     setShowForm(false);
   };
-
   const handleEdit = (variant: ProductVariant) => {
     setFormData({
       name: variant.name,
@@ -118,16 +105,13 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
     setEditingVariant(variant);
     setShowForm(true);
   };
-
   const handleDelete = async (variantId: string) => {
     if (!confirm('Are you sure you want to delete this variant?')) return;
-
     try {
       const { error } = await supabase
         .from('product_variants')
         .delete()
         .eq('id', variantId);
-      
       if (error) throw error;
       fetchVariants();
     } catch (error) {
@@ -135,11 +119,9 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
       alert('Error deleting variant. Please try again.');
     }
   };
-
   const addAttribute = () => {
     const key = prompt('Attribute name (e.g., Color, Size):');
     const value = prompt('Attribute value:');
-    
     if (key && value) {
       setFormData(prev => ({
         ...prev,
@@ -147,7 +129,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
       }));
     }
   };
-
   const removeAttribute = (key: string) => {
     setFormData(prev => ({
       ...prev,
@@ -156,7 +137,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
       )
     }));
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -164,7 +144,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -178,7 +157,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
             <X className="w-6 h-6" />
           </button>
         </div>
-
         <div className="p-6">
           {/* Add Variant Button */}
           <div className="flex justify-between items-center mb-6">
@@ -191,7 +169,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
               Add Variant
             </button>
           </div>
-
           {/* Variants List */}
           {loading ? (
             <div className="text-center py-8">Loading variants...</div>
@@ -223,7 +200,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                             {variant.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </div>
-                        
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           {variant.sku && (
                             <div>
@@ -244,7 +220,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                             </p>
                           </div>
                         </div>
-
                         {/* Attributes */}
                         {variant.attributes && Object.keys(variant.attributes).length > 0 && (
                           <div className="mt-3">
@@ -260,7 +235,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                         )}
                       </div>
                     </div>
-                    
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleEdit(variant)}
@@ -280,7 +254,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
               ))}
             </div>
           )}
-
           {/* Variant Form */}
           {showForm && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -293,7 +266,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                     <X className="w-6 h-6" />
                   </button>
                 </div>
-
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">Variant Name *</label>
@@ -306,7 +278,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                       required
                     />
                   </div>
-
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">SKU</label>
@@ -331,7 +302,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                       />
                     </div>
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium mb-1">Stock Quantity *</label>
                     <input
@@ -343,7 +313,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                       required
                     />
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium mb-1">Variant Image URL</label>
                     <input
@@ -354,7 +323,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                       placeholder="https://example.com/image.jpg"
                     />
                   </div>
-
                   {/* Attributes */}
                   <div>
                     <div className="flex justify-between items-center mb-2">
@@ -385,7 +353,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                       </div>
                     )}
                   </div>
-
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -396,7 +363,6 @@ export default function ProductVariants({ productId, onClose }: ProductVariantsP
                     />
                     <label htmlFor="is_active" className="text-sm">Active variant</label>
                   </div>
-
                   <div className="flex gap-4 pt-4">
                     <button
                       type="submit"

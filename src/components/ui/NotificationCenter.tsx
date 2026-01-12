@@ -5,7 +5,6 @@ import { notificationService } from '../../lib/notifications';
 import { errorHandler } from '../../lib/errorHandler';
 import { useNotificationsRealtime } from '../../realtime/hooks';
 import { Bell, X, Check, AlertCircle, Package, DollarSign, Truck, Settings, Gift, Eye, MarkAsRead } from 'lucide-react';
-
 interface Notification {
   id: string;
   type: 'order' | 'payment' | 'delivery' | 'system' | 'promotion';
@@ -15,37 +14,31 @@ interface Notification {
   is_read: boolean;
   created_at: string;
 }
-
 interface NotificationCenterProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
 export default function NotificationCenter({ isOpen, onClose }: NotificationCenterProps) {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
   const [unreadCount, setUnreadCount] = useState(0);
-
   useEffect(() => {
     if (isOpen && user?.id) {
       fetchNotifications();
     }
   }, [isOpen, user?.id]);
-
   // Add realtime subscription for notifications with server-side filtering
   useNotificationsRealtime<Notification>(
     // onInsert
     (notification) => {
       setNotifications(prev => [notification, ...prev])
       setUnreadCount(prev => prev + 1)
-      
       // Browser notification with sanitized content
       if (Notification.permission === 'granted') {
         const sanitizedTitle = String(notification.title || '').replace(/[\r\n]/g, ' ').slice(0, 100)
         const sanitizedMessage = String(notification.message || '').replace(/[\r\n]/g, ' ').slice(0, 200)
-        
         new Notification(sanitizedTitle, {
           body: sanitizedMessage,
           icon: '/favicon.ico'
@@ -55,7 +48,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
     // onUpdate
     (notification) => {
       setNotifications(prev => prev.map(n => n.id === notification.id ? notification : n))
-      
       if (notification.is_read) {
         setUnreadCount(prev => Math.max(0, prev - 1))
       }
@@ -63,10 +55,8 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
     // filter - subscribe only to user's notifications
     user?.id ? `user_id=eq.${user.id}` : undefined
   );
-
   const fetchNotifications = async () => {
     if (!user?.id) return;
-    
     setLoading(true);
     try {
       const { data } = await supabase
@@ -75,9 +65,7 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(50);
-      
       setNotifications(data || []);
-      
       const unread = await notificationService.getUnreadCount(user.id);
       setUnreadCount(unread);
     } catch (error) {
@@ -86,7 +74,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
       setLoading(false);
     }
   };
-
   const markAsRead = async (notificationId: string) => {
     try {
       await notificationService.markAsRead(notificationId);
@@ -98,10 +85,8 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
       await errorHandler.handleApiError(error, 'markAsRead');
     }
   };
-
   const markAllAsRead = async () => {
     if (!user?.id) return;
-    
     try {
       await notificationService.markAllAsRead(user.id);
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
@@ -110,7 +95,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
       await errorHandler.handleApiError(error, 'markAllAsRead');
     }
   };
-
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'order': return <Package className="w-5 h-5 text-blue-600" />;
@@ -121,7 +105,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
       default: return <Bell className="w-5 h-5 text-gray-600" />;
     }
   };
-
   const getNotificationColor = (type: string) => {
     switch (type) {
       case 'order': return 'bg-blue-50 border-blue-200';
@@ -132,18 +115,15 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
       default: return 'bg-gray-50 border-gray-200';
     }
   };
-
   const filteredNotifications = notifications.filter(notification => {
     if (filter === 'all') return true;
     if (filter === 'unread') return !notification.is_read;
     return notification.type === filter;
   });
-
   const handleNotificationClick = async (notification: Notification) => {
     if (!notification.is_read) {
       await markAsRead(notification.id);
     }
-    
     // Handle navigation based on notification type and data
     if (notification.data?.orderId) {
       // Navigate to order details
@@ -151,9 +131,7 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
       // onNavigate('orders'); // This would be passed as prop
     }
   };
-
   if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-16 z-50">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden">
@@ -186,7 +164,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
             </button>
           </div>
         </div>
-
         {/* Filters */}
         <div className="flex gap-2 p-4 border-b bg-gray-50 overflow-x-auto">
           {[
@@ -219,7 +196,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
             </button>
           ))}
         </div>
-
         {/* Notifications List */}
         <div className="overflow-y-auto max-h-96">
           {loading ? (
@@ -240,7 +216,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
                     <div className={`p-2 rounded-lg ${getNotificationColor(notification.type)}`}>
                       {getNotificationIcon(notification.type)}
                     </div>
-                    
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
@@ -256,7 +231,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
                             {new Date(notification.created_at).toLocaleString()}
                           </p>
                         </div>
-                        
                         <div className="flex items-center gap-2 ml-2">
                           {!notification.is_read && (
                             <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
@@ -290,7 +264,6 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
             </div>
           )}
         </div>
-
         {/* Footer */}
         <div className="p-4 border-t bg-gray-50">
           <div className="flex items-center justify-between text-sm text-gray-600">
@@ -314,22 +287,18 @@ export default function NotificationCenter({ isOpen, onClose }: NotificationCent
     </div>
   );
 }
-
 // Notification Bell Component for Header
 export function NotificationBell({ onClick }: { onClick: () => void }) {
   const { user } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
-
   useEffect(() => {
     if (user?.id) {
       fetchUnreadCount();
       subscribeToUpdates();
     }
   }, [user?.id]);
-
   const fetchUnreadCount = async () => {
     if (!user?.id) return;
-    
     try {
       const count = await notificationService.getUnreadCount(user.id);
       setUnreadCount(count);
@@ -337,15 +306,12 @@ export function NotificationBell({ onClick }: { onClick: () => void }) {
       await errorHandler.handleApiError(error, 'fetchUnreadCount');
     }
   };
-
   const subscribeToUpdates = () => {
     if (!user?.id) return;
-    
     notificationService.subscribeToNotifications(user.id, () => {
       fetchUnreadCount();
     });
   };
-
   return (
     <button
       onClick={onClick}

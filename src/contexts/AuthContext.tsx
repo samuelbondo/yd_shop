@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '../types';
 import { supabase, BASE_URL } from '../lib/supabase';
 import { UserService } from '../lib/userService';
@@ -8,50 +8,56 @@ import { logger } from '../lib/logger';
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  isRecovery: boolean;
+  isAuthStable: boolean;
+  isLoginInProgress: boolean;
+  isAdmin: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  loginWithOTP: (email: string) => Promise<void>;
-  verifyOTP: (email: string, token: string) => Promise<void>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<boolean>;
   logout: () => void;
-  register: (email: string, password: string, fullName: string, phone?: string, role?: string) => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  updatePassword: (password: string) => Promise<void>;
-  updateEmail: (email: string) => Promise<void>;
-  switchRole: (role: User['role']) => void;
-  updateUser: (userData: User) => void;
+  register: (email: string, password: string, fullName: string, phone?: string) => Promise<{success: boolean, message: string}>;
+  clearError: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isRecovery, setIsRecovery] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthStable, setIsAuthStable] = useState(true);
+  const [isLoginInProgress, setIsLoginInProgress] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  // Helper to build complete user from auth + database
-  const buildUserFromAuth = async (authUser: any): Promise<User> => {
+  const buildUserFromAuth = async (authUser?: any): Promise<User | null> => {
     try {
-      const { data: profile, error } = await supabase
+      const { data: { user } } = authUser ? { data: { user: authUser } } : await supabase.auth.getUser();
+      if (!user) return null;
+
+      // CRITICAL: Always fetch role from DB, never trust JWT
+      let { data: profile, error } = await supabase
         .from('users')
         .select('*')
-        .eq('id', authUser.id)
+        .eq('id', user.id)
         .single();
 
       if (error || !profile) {
-        console.warn('User profile not found, using auth data:', error?.message);
-        // Safe fallback - never escalate privileges
-        return {
-          id: authUser.id,
-          email: authUser.email || '',
-          full_name: authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || '',
-          role: 'customer',
-          is_active: true,
-          email_verified: authUser.email_confirmed_at ? true : false,
-          created_at: authUser.created_at,
-          updated_at: authUser.updated_at
-        };
+        const { data: newProfile, error: createError } = await supabase
+          .from('users')
+          .insert({
+            id: user.id,
+            email: user.email,
+            full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+            role: user.user_metadata?.role || 'customer',
+            email_verified: !!user.email_confirmed_at,
+            is_active: true,
+            created_at: user.created_at,
+            updated_at: new Date().toISOString()
+          })
+          .select()
+          .single();
+          
+        if (createError) return null;
+        profile = newProfile;
       }
 
       return {
@@ -60,76 +66,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         full_name: profile.full_name,
         phone: profile.phone,
         avatar_url: profile.avatar_url,
-        role: profile.role, // ✅ ADMIN COMES FROM HERE
+        role: profile.role, // This comes from DB, not JWT
         is_active: profile.is_active,
         email_verified: profile.email_verified,
         created_at: profile.created_at,
         updated_at: profile.updated_at
       };
     } catch (error) {
-      console.error('Error building user from auth:', error);
-      // Return safe fallback
-      return {
-        id: authUser.id,
-        email: authUser.email || '',
-        full_name: authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || '',
-        role: 'customer',
-        is_active: true,
-        email_verified: authUser.email_confirmed_at ? true : false,
-        created_at: authUser.created_at,
-        updated_at: authUser.updated_at
-      };
+      logger.error('Error in buildUserFromAuth:', error);
+      return null;
     }
   };
 
-  // Minimal auth initialization - production safe
-  React.useEffect(() => {
+  // SIMPLIFIED AUTH INITIALIZATION - NO HOOK VIOLATIONS
+  useEffect(() => {
     let mounted = true;
-    let timeoutId: NodeJS.Timeout;
+    let initTimeout: NodeJS.Timeout;
 
     const initAuth = async () => {
       try {
-        // Immediately set loading to false for public pages
-        setIsLoading(false);
-        
-        // Set a timeout to prevent infinite loading
-        timeoutId = setTimeout(() => {
-          if (mounted) {
-            console.warn('Auth initialization timeout, setting loading to false');
-            setIsLoading(false);
-          }
-        }, 3000);
-
-        // Use getSession instead of getUser for public pages
         const { data: { session }, error } = await supabase.auth.getSession();
         
-        if (!mounted) return;
-        
-        // Clear timeout since we got a response
-        clearTimeout(timeoutId);
-        
-        // No error for missing session - this is expected for public pages
+        // Clear corrupted session if error
         if (error) {
-          logger.error('Auth session error:', error);
-          setUser(null);
-          setIsLoading(false);
+          await supabase.auth.signOut();
+          if (mounted) {
+            setUser(null);
+            setIsLoading(false);
+            setIsAuthStable(true);
+          }
           return;
         }
         
-        if (session?.user) {
-          const fullUser = await buildUserFromAuth(session.user);
-          setUser(fullUser);
-        } else {
-          setUser(null);
+        if (mounted) {
+          if (session?.user) {
+            const fullUser = await buildUserFromAuth();
+            if (fullUser) {
+              setUser(fullUser);
+              setIsAdmin(fullUser.role === 'admin');
+            } else {
+              // Failed to build user, clear session
+              await supabase.auth.signOut();
+              setUser(null);
+              setIsAdmin(false);
+            }
+          } else {
+            setUser(null);
+            setIsAdmin(false);
+          }
+          setIsLoading(false);
+          setIsAuthStable(true);
         }
       } catch (error) {
-        // Silent fail for public pages
-        console.error('Auth initialization error:', error);
-        setUser(null);
-      } finally {
+        // Force clear on any error
+        try {
+          await supabase.auth.signOut();
+        } catch {}
+        
         if (mounted) {
-          clearTimeout(timeoutId);
+          setUser(null);
           setIsLoading(false);
+          setIsAuthStable(true);
         }
       }
     };
@@ -137,281 +134,197 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
       
-      console.log('Auth event:', event);
+      setIsAuthStable(false);
       
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecovery(true);
-        setUser(session?.user ? await buildUserFromAuth(session.user) : null);
-        setIsLoading(false);
-        return;
-      }
-      
-      if (event === 'SIGNED_IN') {
-        setIsRecovery(false);
-        setUser(session?.user ? await buildUserFromAuth(session.user) : null);
-        setIsLoading(false);
-        return;
-      }
-      
-      if (event === 'SIGNED_OUT' || !session) {
+      try {
+        if (event === 'SIGNED_IN' && session?.user) {
+          const fullUser = await buildUserFromAuth();
+          if (fullUser) {
+            setUser(fullUser);
+            setIsAdmin(fullUser.role === 'admin');
+          } else {
+            await supabase.auth.signOut();
+            setUser(null);
+            setIsAdmin(false);
+          }
+        } else if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED' && !session) {
+          setUser(null);
+          setIsAdmin(false);
+        }
+      } catch (error) {
         setUser(null);
-        setIsRecovery(false);
-        setIsLoading(false);
+        setIsAdmin(false);
       }
+      
+      setIsAuthStable(true);
     });
+
+    // Timeout fallback to prevent infinite loading - REDUCED TO 2 SECONDS FOR PRODUCTION
+    initTimeout = setTimeout(() => {
+      if (mounted && isLoading) {
+        sessionStorage.clear();
+        localStorage.removeItem('rememberMe');
+        localStorage.removeItem('rememberedEmail');
+        setUser(null);
+        setIsAdmin(false);
+        setIsLoading(false);
+        setIsAuthStable(true);
+      }
+    }, 2000);
 
     initAuth();
 
     return () => {
       mounted = false;
-      clearTimeout(timeoutId);
+      clearTimeout(initTimeout);
       subscription.unsubscribe();
     };
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, rememberMe: boolean = false): Promise<boolean> => {
+    setIsLoading(true);
+    setIsLoginInProgress(true);
+    setIsAuthStable(false);
+    setError(null);
+    
+    try {
+      const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
+      
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password
+      });
+      
+      if (authError) {
+        setError(authError.message);
+        return false;
+      }
+      
+      if (data.user) {
+        const fullUser = await buildUserFromAuth();
+        if (!fullUser) {
+          setError('Failed to load user profile');
+          return false;
+        }
+
+        setUser(fullUser);
+        setIsAdmin(fullUser.role === 'admin');
+        
+        if (rememberMe) {
+          localStorage.setItem('rememberMe', 'true');
+          localStorage.setItem('rememberedEmail', cleanEmail);
+        }
+
+        sessionStorage.setItem('justLoggedIn', 'true');
+        return true;
+      }
+      
+      return false;
+    } catch (err: any) {
+      setError(err.message || 'Login failed');
+      return false;
+    } finally {
+      setIsLoading(false);
+      setIsLoginInProgress(false);
+      setIsAuthStable(true);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      setUser(null);
+      setIsAdmin(false);
+      setError(null);
+      CacheService.clear('user_profile');
+      sessionStorage.clear();
+      localStorage.removeItem('rememberMe');
+      localStorage.removeItem('rememberedEmail');
+      await supabase.auth.signOut();
+    } catch (error) {
+      logger.error('Logout failed:', error);
+      // Force clear even if logout fails
+      setUser(null);
+      setIsAdmin(false);
+      sessionStorage.clear();
+      localStorage.removeItem('rememberMe');
+      localStorage.removeItem('rememberedEmail');
+    }
+  };
+
+  const register = async (email: string, password: string, fullName: string, phone?: string) => {
     setIsLoading(true);
     setError(null);
     
     try {
       const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
       
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(cleanEmail)) {
-        setError('Please enter a valid email address');
-        return;
-      }
-      
-      const { data, error: authError } = await supabase.auth.signInWithPassword({ 
-        email: cleanEmail, 
-        password 
-      });
-      
-      if (authError) {
-        setError(authError.message);
-        return;
-      }
-      
-      if (data.user) {
-        const fullUser = await buildUserFromAuth(data.user);
-        setUser(fullUser);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const logout = async () => {
-    // Clear all state first
-    setUser(null);
-    setIsLoading(false);
-    
-    // Clear only user-specific cache
-    CacheService.clear('user_profile');
-    sessionStorage.removeItem('justLoggedIn');
-    
-    // Then logout from Supabase
-    await supabase.auth.signOut();
-  };
-
-  const register = async (email: string, password: string, fullName: string, phone?: string, role: string = 'customer') => {
-    // Input validation
-    if (!email?.trim() || !password?.trim() || !fullName?.trim()) {
-      throw new Error('Email, password, and full name are required');
-    }
-    
-    const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
-    const cleanFullName = fullName.trim();
-    
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      throw new Error('Please enter a valid email address');
-    }
-    
-    // Password validation
-    if (password.length < 6) {
-      throw new Error('Password must be at least 6 characters long');
-    }
-    
-    // Name validation
-    if (cleanFullName.length < 2) {
-      throw new Error('Please enter your full name (at least 2 characters)');
-    }
-    
-    // Phone validation if provided
-    if (phone && phone.trim()) {
-      const phoneRegex = /^[+]?[0-9\s\-()]{10,}$/;
-      if (!phoneRegex.test(phone.trim())) {
-        throw new Error('Please enter a valid phone number');
-      }
-    }
-    
-    // Role validation
-    const validRoles = ['customer', 'vendor', 'rider', 'admin'];
-    if (!validRoles.includes(role)) {
-      throw new Error('Invalid role specified');
-    }
-
-    setIsLoading(true);
-    try {
-      // Normalize phone - convert empty strings to null
-      const normalizedPhone = phone && phone.trim() !== '' ? phone.trim() : null;
-
-      const { data, error } = await supabase.auth.signUp({ 
+      const { data, error } = await supabase.auth.signUp({
         email: cleanEmail, 
         password,
         options: {
           data: {
-            full_name: cleanFullName,
-            phone: normalizedPhone,
-            role: role
+            full_name: fullName.trim(),
+            phone: phone?.trim() || null,
+            role: 'customer'
           },
-          emailRedirectTo: `${BASE_URL}/auth`
+          emailRedirectTo: `${BASE_URL}/auth/callback`
         }
       });
 
-      if (error) throw error;
-      
-      // Success - user will be created via email confirmation
-      
-    } catch (error: any) {
-      throw new Error(error.message || 'Registration failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const switchRole = async (role: User['role']) => {
-    if (!user) {
-      setError('No user logged in');
-      return;
-    }
-    
-    try {
-      const result = await UserService.changeUserRole(user.id, role);
-      if (!result.success) {
-        setError(result.error || 'Failed to change role');
-        return;
+      if (error) {
+        setError(error.message);
+        throw new Error(error.message);
       }
-      setUser({ ...user, role });
-    } catch (error: any) {
-      setError(error.message || 'Failed to change role');
-    }
-  };
-
-  const resetPassword = async (email: string) => {
-    if (!email?.trim()) {
-      throw new Error('Email is required');
-    }
-
-    const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      throw new Error('Please enter a valid email address');
-    }
-
-    // Use proper password reset (not OTP)
-    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${BASE_URL}/reset-password`
-    });
-
-    if (error) throw error;
-  };
-
-  const updatePassword = async (password: string) => {
-    if (!password || password.length < 6) {
-      throw new Error('Password must be at least 6 characters long');
-    }
-    
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) throw error;
-  };
-
-  const updateEmail = async (email: string) => {
-    if (!email?.trim()) {
-      throw new Error('Email is required');
-    }
-    
-    const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      throw new Error('Please enter a valid email address');
-    }
-    
-    const { error } = await supabase.auth.updateUser(
-      { email: cleanEmail },
-      { emailRedirectTo: `${BASE_URL}/change-email` }
-    );
-    
-    if (error) throw error;
-  };
-
-  const updateUser = (userData: User) => {
-    setUser(userData);
-  };
-
-  // OTP Login Methods (isolated from password reset)
-  const loginWithOTP = async (email: string) => {
-    if (!email?.trim()) {
-      throw new Error('Email is required');
-    }
-    
-    const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      throw new Error('Please enter a valid email address');
-    }
-    
-    // Send OTP code only (no magic link)
-    const { error } = await supabase.auth.signInWithOtp({
-      email: cleanEmail,
-      options: {
-        shouldCreateUser: false // Only allow existing users for OTP login
-        // NO emailRedirectTo - this sends OTP code only
-      }
-    });
-    
-    if (error) {
-      if (error.message.includes('User not found')) {
-        throw new Error('No account found with this email. Please sign up first.');
-      }
-      throw error;
-    }
-  };
-
-  const verifyOTP = async (email: string, token: string) => {
-    if (!email?.trim() || !token?.trim()) {
-      throw new Error('Email and verification code are required');
-    }
-    
-    const cleanEmail = email.replace(/^mailto:/, '').trim().toLowerCase();
-    
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        email: cleanEmail,
-        token: token.trim(),
-        type: 'email'
-      });
-      
-      if (error) throw error;
       
       if (data.user) {
-        const fullUser = await buildUserFromAuth(data.user);
-        setUser(fullUser);
+        if (!data.user.email_confirmed_at) {
+          return { 
+            success: true, 
+            message: 'Registration successful! Please check your email and click the confirmation link.' 
+          };
+        } else {
+          const fullUser = await buildUserFromAuth();
+          if (fullUser) {
+            setUser(fullUser);
+            setIsAdmin(fullUser.role === 'admin');
+            sessionStorage.setItem('justLoggedIn', 'true');
+          }
+          return { 
+            success: true, 
+            message: 'Registration successful! Your account is ready to use.' 
+          };
+        }
       }
+      
+      return { 
+        success: true, 
+        message: 'Registration initiated. Please check your email.' 
+      };
     } catch (error: any) {
-      throw new Error(error.message || 'Invalid verification code');
+      setError(error.message);
+      throw new Error(error.message);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const clearError = () => {
+    setError(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, isRecovery, error, login, loginWithOTP, verifyOTP, logout, register, resetPassword, updatePassword, updateEmail, switchRole, updateUser }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      isLoading, 
+      isAuthStable,
+      isLoginInProgress,
+      isAdmin,
+      error, 
+      login, 
+      logout, 
+      register, 
+      clearError 
+    }}>
       {children}
     </AuthContext.Provider>
   );
@@ -420,23 +333,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
-    logger.error('useAuth used outside AuthProvider');
-    return {
-      user: null,
-      isLoading: false,
-      isRecovery: false,
-      error: 'Auth not initialized',
-      login: async () => {},
-      loginWithOTP: async () => {},
-      verifyOTP: async () => {},
-      logout: () => {},
-      register: async () => {},
-      resetPassword: async () => {},
-      updatePassword: async () => {},
-      updateEmail: async () => {},
-      switchRole: async () => {},
-      updateUser: () => {}
-    } as AuthContextType;
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 }

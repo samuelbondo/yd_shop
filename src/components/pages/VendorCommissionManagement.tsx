@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { DollarSign, Store, Calendar, Settings, TrendingUp, Download, Eye } from 'lucide-react';
-
 interface VendorCommission {
   vendor_id: string;
   vendor_name: string;
@@ -14,7 +13,6 @@ interface VendorCommission {
   last_payout: string | null;
   next_payout: string | null;
 }
-
 export default function VendorCommissionManagement() {
   const { user } = useAuth();
   const [vendors, setVendors] = useState<VendorCommission[]>([]);
@@ -23,21 +21,18 @@ export default function VendorCommissionManagement() {
   const [showSettings, setShowSettings] = useState(false);
   const [defaultCommissionRate, setDefaultCommissionRate] = useState(5);
   const [payoutSchedule, setPayoutSchedule] = useState('monthly');
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchVendorCommissions();
       fetchPlatformSettings();
     }
   }, [user]);
-
   const fetchPlatformSettings = async () => {
     try {
       const { data } = await supabase
         .from('platform_settings')
         .select('*')
         .single();
-      
       if (data) {
         setDefaultCommissionRate(data.default_commission_rate || 5);
         setPayoutSchedule(data.payout_schedule || 'monthly');
@@ -46,7 +41,6 @@ export default function VendorCommissionManagement() {
       console.error('Error fetching platform settings:', error);
     }
   };
-
   const fetchVendorCommissions = async () => {
     try {
       // Get all vendors
@@ -54,32 +48,26 @@ export default function VendorCommissionManagement() {
         .from('users')
         .select('id, business_name, full_name')
         .eq('role', 'vendor');
-
       // Get delivered orders for commission calculation
       const { data: orders } = await supabase
         .from('orders')
         .select('vendor_id, total, created_at')
         .eq('status', 'delivered')
         .not('vendor_id', 'is', null);
-
       // Get existing commission records
       const { data: commissionRecords } = await supabase
         .from('vendor_commissions')
         .select('*');
-
       // Calculate commissions for each vendor
       const vendorCommissions: VendorCommission[] = [];
-
       vendorUsers?.forEach(vendor => {
         const vendorOrders = orders?.filter(order => order.vendor_id === vendor.id) || [];
         const totalSales = vendorOrders.reduce((sum, order) => sum + (order.total || 0), 0);
-        
         const commissionRecord = commissionRecords?.find(record => record.vendor_id === vendor.id);
         const commissionRate = commissionRecord?.commission_rate || defaultCommissionRate;
         const commissionEarned = totalSales * (commissionRate / 100);
         const commissionPaid = commissionRecord?.total_paid || 0;
         const commissionPending = commissionEarned - commissionPaid;
-
         vendorCommissions.push({
           vendor_id: vendor.id,
           vendor_name: vendor.business_name || vendor.full_name || 'Unknown Vendor',
@@ -92,7 +80,6 @@ export default function VendorCommissionManagement() {
           next_payout: calculateNextPayout(commissionRecord?.last_payout)
         });
       });
-
       setVendors(vendorCommissions.sort((a, b) => b.commission_pending - a.commission_pending));
     } catch (error) {
       console.error('Error fetching vendor commissions:', error);
@@ -100,11 +87,9 @@ export default function VendorCommissionManagement() {
       setLoading(false);
     }
   };
-
   const calculateNextPayout = (lastPayout: string | null) => {
     const now = new Date();
     const lastPayoutDate = lastPayout ? new Date(lastPayout) : new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    
     if (payoutSchedule === 'weekly') {
       const nextWeek = new Date(lastPayoutDate);
       nextWeek.setDate(nextWeek.getDate() + 7);
@@ -116,7 +101,6 @@ export default function VendorCommissionManagement() {
     }
     return null;
   };
-
   const updateCommissionRate = async (vendorId: string, newRate: number) => {
     try {
       const { error } = await supabase
@@ -126,9 +110,7 @@ export default function VendorCommissionManagement() {
           commission_rate: newRate,
           updated_at: new Date().toISOString()
         });
-
       if (error) throw error;
-      
       await fetchVendorCommissions();
       alert('Commission rate updated successfully');
     } catch (error) {
@@ -136,12 +118,10 @@ export default function VendorCommissionManagement() {
       alert('Failed to update commission rate');
     }
   };
-
   const processPayout = async (vendorId: string, amount: number) => {
     if (!window.confirm(`Process payout of ${formatPrice(amount)} for this vendor?`)) {
       return;
     }
-
     try {
       // Record the payout
       const { error: payoutError } = await supabase
@@ -153,9 +133,7 @@ export default function VendorCommissionManagement() {
           processed_by: user?.id,
           processed_at: new Date().toISOString()
         });
-
       if (payoutError) throw payoutError;
-
       // Update commission record
       const { error: commissionError } = await supabase
         .from('vendor_commissions')
@@ -165,9 +143,7 @@ export default function VendorCommissionManagement() {
           last_payout: new Date().toISOString(),
           updated_at: new Date().toISOString()
         });
-
       if (commissionError) throw commissionError;
-
       await fetchVendorCommissions();
       alert('Payout processed successfully');
     } catch (error) {
@@ -175,7 +151,6 @@ export default function VendorCommissionManagement() {
       alert('Failed to process payout');
     }
   };
-
   const updatePlatformSettings = async () => {
     try {
       const { error } = await supabase
@@ -186,9 +161,7 @@ export default function VendorCommissionManagement() {
           payout_schedule: payoutSchedule,
           updated_at: new Date().toISOString()
         });
-
       if (error) throw error;
-      
       setShowSettings(false);
       await fetchVendorCommissions();
       alert('Platform settings updated successfully');
@@ -197,7 +170,6 @@ export default function VendorCommissionManagement() {
       alert('Failed to update platform settings');
     }
   };
-
   const exportCommissionReport = () => {
     const csvContent = [
       ['Vendor', 'Commission Rate', 'Total Sales', 'Commission Earned', 'Commission Paid', 'Commission Pending', 'Last Payout'].join(','),
@@ -211,7 +183,6 @@ export default function VendorCommissionManagement() {
         vendor.last_payout || 'Never'
       ].join(','))
     ].join('\\n');
-
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -220,7 +191,6 @@ export default function VendorCommissionManagement() {
     a.click();
     URL.revokeObjectURL(url);
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -228,20 +198,16 @@ export default function VendorCommissionManagement() {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin only.</div>;
   }
-
   if (loading) {
     return <div className="p-6">Loading vendor commissions...</div>;
   }
-
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Vendor Commission Management</h1>
-        
         <div className="flex gap-2">
           <button
             onClick={() => setShowSettings(true)}
@@ -259,7 +225,6 @@ export default function VendorCommissionManagement() {
           </button>
         </div>
       </div>
-
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
         <div className="bg-white rounded-lg shadow p-6">
@@ -273,7 +238,6 @@ export default function VendorCommissionManagement() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-green-100 rounded-lg">
@@ -287,7 +251,6 @@ export default function VendorCommissionManagement() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-yellow-100 rounded-lg">
@@ -301,7 +264,6 @@ export default function VendorCommissionManagement() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-purple-100 rounded-lg">
@@ -316,7 +278,6 @@ export default function VendorCommissionManagement() {
           </div>
         </div>
       </div>
-
       {/* Vendors Table */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
@@ -364,25 +325,21 @@ export default function VendorCommissionManagement() {
                       </div>
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
                       {vendor.commission_rate}%
                     </span>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
                       {formatPrice(vendor.total_sales)}
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-green-600">
                       {formatPrice(vendor.commission_earned)}
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className={`text-sm font-medium ${
                       vendor.commission_pending > 0 ? 'text-yellow-600' : 'text-gray-500'
@@ -390,13 +347,11 @@ export default function VendorCommissionManagement() {
                       {formatPrice(vendor.commission_pending)}
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-900">
                       {vendor.last_payout ? new Date(vendor.last_payout).toLocaleDateString() : 'Never'}
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex gap-2">
                       <button
@@ -421,7 +376,6 @@ export default function VendorCommissionManagement() {
             </tbody>
           </table>
         </div>
-
         {vendors.length === 0 && (
           <div className="text-center py-12">
             <Store className="w-16 h-16 text-gray-300 mx-auto mb-4" />
@@ -429,7 +383,6 @@ export default function VendorCommissionManagement() {
           </div>
         )}
       </div>
-
       {/* Vendor Management Modal */}
       {selectedVendor && (
         <VendorCommissionModal
@@ -440,7 +393,6 @@ export default function VendorCommissionManagement() {
           formatPrice={formatPrice}
         />
       )}
-
       {/* Settings Modal */}
       {showSettings && (
         <SettingsModal
@@ -455,11 +407,9 @@ export default function VendorCommissionManagement() {
     </div>
   );
 }
-
 // Vendor Commission Modal Component
 function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout, formatPrice }: any) {
   const [newRate, setNewRate] = useState(vendor.commission_rate);
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -468,7 +418,6 @@ function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout,
             <h2 className="text-xl font-bold">Manage {vendor.vendor_name}</h2>
             <button onClick={onClose} className="text-gray-500 hover:text-gray-700">×</button>
           </div>
-
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-gray-50 p-4 rounded-lg">
@@ -488,7 +437,6 @@ function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout,
                 <p className="text-xl font-bold text-yellow-600">{formatPrice(vendor.commission_pending)}</p>
               </div>
             </div>
-
             <div>
               <label className="block text-sm font-medium mb-2">Commission Rate (%)</label>
               <input
@@ -501,7 +449,6 @@ function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout,
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
-
             <div className="flex gap-3 pt-4 border-t">
               <button
                 onClick={() => onUpdateRate(vendor.vendor_id, newRate)}
@@ -509,7 +456,6 @@ function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout,
               >
                 Update Rate
               </button>
-              
               {vendor.commission_pending > 0 && (
                 <button
                   onClick={() => onProcessPayout(vendor.vendor_id, vendor.commission_pending)}
@@ -518,7 +464,6 @@ function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout,
                   Process Payout ({formatPrice(vendor.commission_pending)})
                 </button>
               )}
-              
               <button
                 onClick={onClose}
                 className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
@@ -532,7 +477,6 @@ function VendorCommissionModal({ vendor, onClose, onUpdateRate, onProcessPayout,
     </div>
   );
 }
-
 // Settings Modal Component
 function SettingsModal({ defaultCommissionRate, payoutSchedule, onUpdateRate, onUpdateSchedule, onSave, onClose }: any) {
   return (
@@ -543,7 +487,6 @@ function SettingsModal({ defaultCommissionRate, payoutSchedule, onUpdateRate, on
             <h2 className="text-xl font-bold">Platform Settings</h2>
             <button onClick={onClose} className="text-gray-500 hover:text-gray-700">×</button>
           </div>
-
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-2">Default Commission Rate (%)</label>
@@ -557,7 +500,6 @@ function SettingsModal({ defaultCommissionRate, payoutSchedule, onUpdateRate, on
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
-
             <div>
               <label className="block text-sm font-medium mb-2">Payout Schedule</label>
               <select
@@ -570,7 +512,6 @@ function SettingsModal({ defaultCommissionRate, payoutSchedule, onUpdateRate, on
               </select>
             </div>
           </div>
-
           <div className="flex gap-3 mt-6 pt-4 border-t">
             <button
               onClick={onSave}

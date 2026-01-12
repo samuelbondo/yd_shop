@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-
 export interface ErrorLog {
   id?: string;
   level: 'error' | 'warning' | 'info' | 'debug';
@@ -12,27 +11,22 @@ export interface ErrorLog {
   user_agent?: string;
   timestamp?: string;
 }
-
 export class ErrorHandler {
   private static instance: ErrorHandler;
   private sessionId: string;
-
   constructor() {
     this.sessionId = this.generateSessionId();
     this.setupGlobalErrorHandlers();
   }
-
   static getInstance(): ErrorHandler {
     if (!ErrorHandler.instance) {
       ErrorHandler.instance = new ErrorHandler();
     }
     return ErrorHandler.instance;
   }
-
   private generateSessionId(): string {
     return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   }
-
   private setupGlobalErrorHandlers(): void {
     window.addEventListener('unhandledrejection', (event) => {
       this.logError({
@@ -42,7 +36,6 @@ export class ErrorHandler {
         context: { type: 'unhandledrejection' }
       });
     });
-
     window.addEventListener('error', (event) => {
       this.logError({
         level: 'error',
@@ -57,7 +50,6 @@ export class ErrorHandler {
       });
     });
   }
-
   async logError(errorLog: Omit<ErrorLog, 'id' | 'timestamp'>): Promise<void> {
     try {
       const logEntry: ErrorLog = {
@@ -67,16 +59,12 @@ export class ErrorHandler {
         user_agent: navigator.userAgent,
         timestamp: new Date().toISOString()
       };
-
       if (process.env.NODE_ENV === 'development') {
         console.group(`🚨 ${logEntry.level.toUpperCase()}: ${logEntry.message}`);
-        console.log('Context:', logEntry.context);
-        if (logEntry.stack) console.log('Stack:', logEntry.stack);
+        if (logEntry.stack) 
         console.groupEnd();
       }
-
       await supabase.from('error_logs').insert(logEntry);
-
       if (logEntry.level === 'error') {
         this.sendToMonitoringService(logEntry);
       }
@@ -84,7 +72,6 @@ export class ErrorHandler {
       console.error('Failed to log error:', error);
     }
   }
-
   private async sendToMonitoringService(errorLog: ErrorLog): Promise<void> {
     try {
       if (process.env.REACT_APP_ERROR_WEBHOOK_URL) {
@@ -98,7 +85,6 @@ export class ErrorHandler {
       console.error('Failed to send error to monitoring service:', error);
     }
   }
-
   async withErrorHandling<T>(
     operation: () => Promise<T>,
     context?: Record<string, any>
@@ -115,7 +101,6 @@ export class ErrorHandler {
       return null;
     }
   }
-
   async handleDatabaseError(error: any, operation: string, context?: Record<string, any>): Promise<void> {
     await this.logError({
       level: 'error',
@@ -129,7 +114,6 @@ export class ErrorHandler {
       }
     });
   }
-
   async handleApiError(error: any, endpoint: string, context?: Record<string, any>): Promise<void> {
     await this.logError({
       level: 'error',
@@ -143,7 +127,6 @@ export class ErrorHandler {
       }
     });
   }
-
   async handleUserActionError(error: any, action: string, userId?: string): Promise<void> {
     await this.logError({
       level: 'error',
@@ -153,7 +136,6 @@ export class ErrorHandler {
       context: { action, user_action: true }
     });
   }
-
   async logPerformance(metric: string, value: number, context?: Record<string, any>): Promise<void> {
     await this.logError({
       level: 'info',
@@ -166,7 +148,6 @@ export class ErrorHandler {
       }
     });
   }
-
   async handleBusinessLogicError(message: string, context?: Record<string, any>): Promise<void> {
     await this.logError({
       level: 'warning',
@@ -177,7 +158,6 @@ export class ErrorHandler {
       }
     });
   }
-
   async logSecurityEvent(event: string, severity: 'low' | 'medium' | 'high', context?: Record<string, any>): Promise<void> {
     await this.logError({
       level: severity === 'high' ? 'error' : 'warning',
@@ -190,12 +170,10 @@ export class ErrorHandler {
     });
   }
 }
-
 export const createErrorLogsTable = async (): Promise<void> => {
   const { error } = await supabase.rpc('create_error_logs_table');
   if (error) {
     console.error('Failed to create error logs table:', error);
   }
 };
-
 export const errorHandler = ErrorHandler.getInstance();;

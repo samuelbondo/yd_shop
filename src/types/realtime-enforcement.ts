@@ -1,8 +1,6 @@
 // Type-level enforcement for realtime architecture
 // This file provides compile-time safety for realtime usage
-
 import type { RealtimeChannel } from '@supabase/supabase-js'
-
 // Block direct channel creation outside authoritative hook
 declare module '@supabase/supabase-js' {
   interface SupabaseClient {
@@ -13,7 +11,6 @@ declare module '@supabase/supabase-js' {
         : RealtimeChannel
   }
 }
-
 // Approved realtime hook signatures
 export type ApprovedRealtimeHook<T> = (
   onInsert?: (item: T) => void,
@@ -21,7 +18,6 @@ export type ApprovedRealtimeHook<T> = (
   onDelete?: (item: T) => void,
   filter?: string
 ) => void
-
 // Feature hook registry - add new hooks here
 export interface FeatureHookRegistry {
   useCartRealtime: ApprovedRealtimeHook<any>
@@ -32,11 +28,9 @@ export interface FeatureHookRegistry {
   useVendorApplicationsRealtime: ApprovedRealtimeHook<any>
   useRiderApplicationsRealtime: ApprovedRealtimeHook<any>
 }
-
 // Compile-time check for approved patterns
 export type ValidRealtimeUsage<T extends keyof FeatureHookRegistry> = 
   T extends keyof FeatureHookRegistry ? FeatureHookRegistry[T] : never
-
 // Helper to ensure only approved hooks are used
 export function useApprovedRealtime<T extends keyof FeatureHookRegistry>(
   hookName: T

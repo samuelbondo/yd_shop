@@ -4,7 +4,6 @@ import { useRealtimeEnabled } from '@/realtime/RealtimeProvider'
 import { getTableConfig, type TableName } from '@/realtime/config'
 import { useThrottledCallback } from '@/realtime/throttle'
 import type { RealtimeChannel } from '@supabase/supabase-js'
-
 type RealtimeConfig<T> = {
   table: TableName
   schema?: string
@@ -14,7 +13,6 @@ type RealtimeConfig<T> = {
   filter?: string
   enabled?: boolean
 }
-
 export function useRealtime<T>({
   table,
   schema = 'public',
@@ -26,11 +24,9 @@ export function useRealtime<T>({
 }: RealtimeConfig<T>) {
   const channelRef = useRef<RealtimeChannel | null>(null)
   const globalEnabled = useRealtimeEnabled()
-  
   // Get table configuration
   const tableConfig = getTableConfig(table)
   const { events, throttleMs } = tableConfig
-
   // Apply throttling if configured
   const throttledOnInsert = useThrottledCallback(
     onInsert || (() => {}), 
@@ -44,7 +40,6 @@ export function useRealtime<T>({
     onDelete || (() => {}), 
     throttleMs
   )
-
   // Stabilize callbacks
   const stableOnInsert = useCallback(
     throttleMs > 0 ? throttledOnInsert : (onInsert || (() => {})), 
@@ -58,14 +53,11 @@ export function useRealtime<T>({
     throttleMs > 0 ? throttledOnDelete : (onDelete || (() => {})), 
     [throttleMs, throttledOnDelete, onDelete]
   )
-
   useEffect(() => {
     if (!enabled || !globalEnabled) return
-
     const sanitizedTable = String(table).replace(/[\r\n]/g, '')
     const channelName = `realtime:${sanitizedTable}${filter ? `:${filter}` : ''}`
     const channel = supabase.channel(channelName)
-
     // Subscribe only to configured events
     events.forEach(event => {
       channel.on(
@@ -88,10 +80,8 @@ export function useRealtime<T>({
         }
       )
     })
-
     channel.subscribe()
     channelRef.current = channel
-
     return () => {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current)

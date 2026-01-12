@@ -2,15 +2,12 @@ import React from 'react'
 import { useRealtimeMonitor } from '@/realtime/monitor'
 import { REALTIME_SUBSCRIPTION_MAP, getActiveSubscriptionCount } from '@/realtime/subscriptionMap'
 import { realtimeFlags } from '@/realtime/realtimeFlags'
-
 export function RealtimeDebugPanel() {
   const { metrics, isHealthy, diagnostics, reconnect } = useRealtimeMonitor()
   const [isExpanded, setIsExpanded] = React.useState(false)
-
   if (process.env.NODE_ENV !== 'development') {
     return null
   }
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'connected': return 'text-green-600 bg-green-50'
@@ -20,17 +17,14 @@ export function RealtimeDebugPanel() {
       default: return 'text-gray-600 bg-gray-50'
     }
   }
-
   const formatUptime = (ms: number) => {
     const seconds = Math.floor(ms / 1000)
     const minutes = Math.floor(seconds / 60)
     const hours = Math.floor(minutes / 60)
-    
     if (hours > 0) return `${hours}h ${minutes % 60}m`
     if (minutes > 0) return `${minutes}m ${seconds % 60}s`
     return `${seconds}s`
   }
-
   return (
     <div className="fixed bottom-4 right-4 z-50">
       <div className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
@@ -53,7 +47,6 @@ export function RealtimeDebugPanel() {
             {metrics.activeSubscriptions} active
           </div>
         </button>
-
         {/* Expanded Content */}
         {isExpanded && (
           <div className="p-4 space-y-4 max-w-sm">
@@ -85,7 +78,6 @@ export function RealtimeDebugPanel() {
                 )}
               </div>
             </div>
-
             {/* Feature Flags */}
             <div>
               <h4 className="text-sm font-semibold text-gray-900 mb-2">Feature Flags</h4>
@@ -100,7 +92,6 @@ export function RealtimeDebugPanel() {
                 ))}
               </div>
             </div>
-
             {/* Configured Tables */}
             <div>
               <h4 className="text-sm font-semibold text-gray-900 mb-2">
@@ -126,7 +117,6 @@ export function RealtimeDebugPanel() {
                 ))}
               </div>
             </div>
-
             {/* Actions */}
             <div className="flex gap-2">
               <button
@@ -136,36 +126,7 @@ export function RealtimeDebugPanel() {
                 Reconnect
               </button>
               <button
-                onClick={() => console.log('Realtime Diagnostics:', diagnostics)}
-                className="flex-1 px-3 py-1 bg-gray-600 text-white text-xs rounded hover:bg-gray-700"
-              >
-                Log Details
-              </button>
-            </div>
-
-            {/* Health Indicators */}
-            <div className="pt-2 border-t border-gray-200">
-              <div className="text-xs text-gray-500 space-y-1">
-                <div>✅ Single authoritative hook</div>
-                <div>✅ Centralized configuration</div>
-                <div>✅ Proper cleanup</div>
-                <div>✅ Throttling applied</div>
-                <div className={isHealthy ? 'text-green-600' : 'text-red-600'}>
-                  {isHealthy ? '✅ System healthy' : '❌ Issues detected'}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// Hook to get realtime stats for other components
-export function useRealtimeStats() {
-  const { metrics, isHealthy, diagnostics } = useRealtimeMonitor()
-  
+                onClick={() => 
   return {
     connectionStatus: metrics.connectionStatus,
     activeSubscriptions: metrics.activeSubscriptions,

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { DollarSign, TrendingUp, Calendar, Eye, Download } from 'lucide-react';
-
 interface CommissionData {
   commission_rate: number;
   total_sales: number;
@@ -12,7 +11,6 @@ interface CommissionData {
   last_payout: string | null;
   next_payout: string | null;
 }
-
 interface PayoutHistory {
   id: string;
   amount: number;
@@ -20,20 +18,17 @@ interface PayoutHistory {
   processed_at: string;
   notes: string;
 }
-
 export default function VendorCommissionView() {
   const { user } = useAuth();
   const [commissionData, setCommissionData] = useState<CommissionData | null>(null);
   const [payoutHistory, setPayoutHistory] = useState<PayoutHistory[]>([]);
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     if (user?.id) {
       fetchCommissionData();
       fetchPayoutHistory();
     }
   }, [user]);
-
   const fetchCommissionData = async () => {
     try {
       // Get delivered orders for this vendor
@@ -42,38 +37,32 @@ export default function VendorCommissionView() {
         .select('total')
         .eq('vendor_id', user?.id)
         .eq('status', 'delivered');
-
       // Get commission settings
       const { data: commissionRecord } = await supabase
         .from('vendor_commissions')
         .select('*')
         .eq('vendor_id', user?.id)
         .single();
-
       // Get platform default rate if no custom rate
       const { data: platformSettings } = await supabase
         .from('platform_settings')
         .select('default_commission_rate, payout_schedule')
         .single();
-
       const totalSales = orders?.reduce((sum, order) => sum + (order.total || 0), 0) || 0;
       const commissionRate = commissionRecord?.commission_rate || platformSettings?.default_commission_rate || 5;
       const commissionEarned = totalSales * (commissionRate / 100);
       const commissionPaid = commissionRecord?.total_paid || 0;
       const commissionPending = commissionEarned - commissionPaid;
-
       // Calculate next payout
       const lastPayout = commissionRecord?.last_payout;
       const payoutSchedule = platformSettings?.payout_schedule || 'monthly';
       let nextPayout = null;
-      
       if (payoutSchedule === 'monthly') {
         const lastPayoutDate = lastPayout ? new Date(lastPayout) : new Date();
         const nextMonth = new Date(lastPayoutDate);
         nextMonth.setMonth(nextMonth.getMonth() + 1);
         nextPayout = nextMonth.toISOString().split('T')[0];
       }
-
       setCommissionData({
         commission_rate: commissionRate,
         total_sales: totalSales,
@@ -89,7 +78,6 @@ export default function VendorCommissionView() {
       setLoading(false);
     }
   };
-
   const fetchPayoutHistory = async () => {
     try {
       const { data } = await supabase
@@ -98,13 +86,11 @@ export default function VendorCommissionView() {
         .eq('vendor_id', user?.id)
         .order('processed_at', { ascending: false })
         .limit(10);
-
       setPayoutHistory(data || []);
     } catch (error) {
       console.error('Error fetching payout history:', error);
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -112,7 +98,6 @@ export default function VendorCommissionView() {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   const exportPayoutHistory = () => {
     const csvContent = [
       ['Date', 'Amount', 'Status', 'Notes'].join(','),
@@ -123,7 +108,6 @@ export default function VendorCommissionView() {
         payout.notes || ''
       ].join(','))
     ].join('\n');
-
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -132,15 +116,12 @@ export default function VendorCommissionView() {
     a.click();
     URL.revokeObjectURL(url);
   };
-
   if (loading) {
     return <div className="p-6">Loading commission data...</div>;
   }
-
   if (!commissionData) {
     return <div className="p-6">No commission data available</div>;
   }
-
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
@@ -153,7 +134,6 @@ export default function VendorCommissionView() {
           Export History
         </button>
       </div>
-
       {/* Commission Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <div className="bg-white rounded-lg shadow p-6">
@@ -167,7 +147,6 @@ export default function VendorCommissionView() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-green-100 rounded-lg">
@@ -179,7 +158,6 @@ export default function VendorCommissionView() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-purple-100 rounded-lg">
@@ -191,7 +169,6 @@ export default function VendorCommissionView() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-yellow-100 rounded-lg">
@@ -204,7 +181,6 @@ export default function VendorCommissionView() {
           </div>
         </div>
       </div>
-
       {/* Payout Information */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <div className="bg-white rounded-lg shadow p-6">
@@ -238,7 +214,6 @@ export default function VendorCommissionView() {
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold mb-4">Commission Breakdown</h3>
           <div className="space-y-3">
@@ -265,13 +240,11 @@ export default function VendorCommissionView() {
           </div>
         </div>
       </div>
-
       {/* Payout History */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="px-6 py-4 border-b">
           <h3 className="text-lg font-semibold">Payout History</h3>
         </div>
-        
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
@@ -316,7 +289,6 @@ export default function VendorCommissionView() {
             </tbody>
           </table>
         </div>
-
         {payoutHistory.length === 0 && (
           <div className="text-center py-12">
             <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />

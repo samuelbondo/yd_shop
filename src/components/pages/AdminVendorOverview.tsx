@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Users, Store, Eye, CheckCircle, XCircle, Search, Filter } from 'lucide-react';
-
 interface VendorInfo {
   id: string;
   full_name: string;
@@ -23,11 +22,9 @@ interface VendorInfo {
     total_sales: number;
   };
 }
-
 interface AdminVendorOverviewProps {
   onNavigate: (page: string) => void;
 }
-
 export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewProps) {
   const { user } = useAuth();
   const [vendors, setVendors] = useState<VendorInfo[]>([]);
@@ -35,13 +32,11 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedVendor, setSelectedVendor] = useState<VendorInfo | null>(null);
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchVendors();
     }
   }, [user]);
-
   const fetchVendors = async () => {
     try {
       const { data, error } = await supabase
@@ -54,7 +49,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
           )
         `)
         .order('created_at', { ascending: false });
-
       if (error) throw error;
       setVendors(data || []);
     } catch (error) {
@@ -63,18 +57,14 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
       setLoading(false);
     }
   };
-
   const filteredVendors = vendors.filter(vendor => {
     const matchesSearch = 
       vendor.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       vendor.business_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       vendor.email?.toLowerCase().includes(searchTerm.toLowerCase());
-    
     const matchesStatus = statusFilter === 'all' || vendor.status === statusFilter;
-    
     return matchesSearch && matchesStatus;
   });
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending': return 'text-yellow-600 bg-yellow-50 border-yellow-200';
@@ -83,7 +73,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
       default: return 'text-gray-600 bg-gray-50 border-gray-200';
     }
   };
-
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'approved': return <CheckCircle className="w-4 h-4" />;
@@ -91,11 +80,9 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
       default: return <Store className="w-4 h-4" />;
     }
   };
-
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin only.</div>;
   }
-
   if (loading) {
     return (
       <div className="p-6">
@@ -111,7 +98,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
       </div>
     );
   }
-
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
@@ -127,7 +113,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
           Refresh
         </button>
       </div>
-
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
         <div className="bg-white rounded-lg shadow p-6">
@@ -141,7 +126,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-yellow-100 rounded-lg">
@@ -155,7 +139,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-green-100 rounded-lg">
@@ -169,7 +152,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
             </div>
           </div>
         </div>
-
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="p-2 bg-red-100 rounded-lg">
@@ -184,7 +166,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
           </div>
         </div>
       </div>
-
       {/* Filters */}
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex flex-col sm:flex-row gap-4">
@@ -200,7 +181,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
               />
             </div>
           </div>
-          
           <div className="sm:w-48">
             <select
               value={statusFilter}
@@ -215,7 +195,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
           </div>
         </div>
       </div>
-
       {/* Vendors Table */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
@@ -255,7 +234,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                       </div>
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
                       <div className="text-sm font-medium text-gray-900">
@@ -266,14 +244,12 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                       </div>
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
                       <div className="text-sm text-gray-900">{vendor.email}</div>
                       <div className="text-sm text-gray-500">{vendor.phone}</div>
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-900">
                       {vendor.location?.district}
@@ -282,14 +258,12 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                       {vendor.location?.sector}
                     </div>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(vendor.status)}`}>
                       {getStatusIcon(vendor.status)}
                       {vendor.status.toUpperCase()}
                     </span>
                   </td>
-                  
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button
                       onClick={() => setSelectedVendor(vendor)}
@@ -304,7 +278,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
             </tbody>
           </table>
         </div>
-
         {filteredVendors.length === 0 && (
           <div className="text-center py-12">
             <Store className="w-16 h-16 text-gray-300 mx-auto mb-4" />
@@ -317,7 +290,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
           </div>
         )}
       </div>
-
       {/* Vendor Detail Modal */}
       {selectedVendor && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -332,7 +304,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                   ×
                 </button>
               </div>
-
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
@@ -343,7 +314,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                       <p><span className="font-medium">Phone:</span> {selectedVendor.phone}</p>
                     </div>
                   </div>
-
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-3">Business Information</h3>
                     <div className="space-y-2">
@@ -353,12 +323,10 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                     </div>
                   </div>
                 </div>
-
                 <div>
                   <h3 className="font-semibold text-gray-900 mb-3">Location</h3>
                   <p>{selectedVendor.location?.district}, {selectedVendor.location?.sector}</p>
                 </div>
-
                 {selectedVendor.vendor_profile && (
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-3">Performance</h3>
@@ -384,7 +352,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                     </div>
                   </div>
                 )}
-
                 <div className="flex gap-3 pt-4 border-t">
                   {selectedVendor.status === 'pending' && (
                     <>
@@ -408,7 +375,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                       </button>
                     </>
                   )}
-                  
                   {selectedVendor.status !== 'pending' && (
                     <button
                       onClick={() => {
@@ -420,7 +386,6 @@ export default function AdminVendorOverview({ onNavigate }: AdminVendorOverviewP
                       Reset to Pending
                     </button>
                   )}
-                  
                   <button
                     onClick={() => setSelectedVendor(null)}
                     className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"

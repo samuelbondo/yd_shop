@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { User, Camera, Save, Phone, Mail, Shield, Calendar, Upload } from 'lucide-react';
-
 export default function AdminProfile() {
   const { user, updateUser } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -12,7 +11,6 @@ export default function AdminProfile() {
     phone: '',
     avatar_url: ''
   });
-
   useEffect(() => {
     if (user) {
       setFormData({
@@ -22,51 +20,40 @@ export default function AdminProfile() {
       });
     }
   }, [user]);
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
       ...prev,
       [e.target.name]: e.target.value
     }));
   };
-
   const uploadAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
       setUploading(true);
-      
       if (!event.target.files || event.target.files.length === 0) return;
-
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const fileName = `admin-${user?.id}-${Math.random()}.${fileExt}`;
       const filePath = `avatars/${fileName}`;
-
       const { error: uploadError } = await supabase.storage
         .from('user-avatars')
         .upload(filePath, file);
-
       if (uploadError) throw uploadError;
-
       const { data } = supabase.storage
         .from('user-avatars')
         .getPublicUrl(filePath);
-
       setFormData(prev => ({
         ...prev,
         avatar_url: data.publicUrl
       }));
-
     } catch (error: any) {
       alert('Error uploading avatar: ' + error.message);
     } finally {
       setUploading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-
     setLoading(true);
     try {
       const { error } = await supabase
@@ -78,9 +65,7 @@ export default function AdminProfile() {
           updated_at: new Date().toISOString()
         })
         .eq('id', user.id);
-
       if (error) throw error;
-
       await updateUser({
         ...user,
         full_name: formData.full_name,
@@ -88,7 +73,6 @@ export default function AdminProfile() {
         avatar_url: formData.avatar_url,
         updated_at: new Date().toISOString()
       });
-
       alert('Profile updated successfully!');
     } catch (error: any) {
       alert('Error updating profile: ' + error.message);
@@ -96,12 +80,10 @@ export default function AdminProfile() {
       setLoading(false);
     }
   };
-
   return (
     <div className="max-w-2xl mx-auto">
       <div className="bg-white rounded-xl border shadow-sm p-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Admin Profile</h2>
-        
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Avatar Section */}
           <div className="flex items-center gap-6">
@@ -141,7 +123,6 @@ export default function AdminProfile() {
               )}
             </div>
           </div>
-
           {/* Personal Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -159,7 +140,6 @@ export default function AdminProfile() {
                 required
               />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 <Phone className="w-4 h-4 inline mr-2" />
@@ -175,7 +155,6 @@ export default function AdminProfile() {
               />
             </div>
           </div>
-
           {/* Read-only Admin Info */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -191,7 +170,6 @@ export default function AdminProfile() {
               />
               <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 <Calendar className="w-4 h-4 inline mr-2" />
@@ -204,7 +182,6 @@ export default function AdminProfile() {
                 readOnly
               />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Last Updated
@@ -217,7 +194,6 @@ export default function AdminProfile() {
               />
             </div>
           </div>
-
           {/* Admin Status */}
           <div className="bg-red-50 rounded-lg p-4 border border-red-200">
             <h3 className="font-semibold text-red-900 mb-3 flex items-center gap-2">
@@ -245,7 +221,6 @@ export default function AdminProfile() {
               </div>
             </div>
           </div>
-
           {/* Action Buttons */}
           <div className="flex gap-4 pt-4">
             <button
@@ -256,7 +231,6 @@ export default function AdminProfile() {
               <Save className="w-4 h-4" />
               {loading ? 'Updating...' : 'Update Profile'}
             </button>
-            
             <button
               type="button"
               onClick={() => {
@@ -272,7 +246,6 @@ export default function AdminProfile() {
             </button>
           </div>
         </form>
-
         {/* Admin Privileges */}
         <div className="mt-8 pt-6 border-t">
           <h3 className="font-semibold text-gray-900 mb-3">Administrator Privileges</h3>

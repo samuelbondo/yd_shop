@@ -1,44 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Mail, ArrowLeft, Check, AlertCircle } from 'lucide-react';
-
 interface ChangeEmailPageProps {
   onNavigate: (page: string) => void;
 }
-
 export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
   const { updateEmail, user, isLoading } = useAuth();
   const [newEmail, setNewEmail] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [isConfirmation, setIsConfirmation] = useState(false);
-
   useEffect(() => {
     // Check if this is an email change confirmation
     const urlParams = new URLSearchParams(window.location.search);
     const accessToken = urlParams.get('access_token');
     const type = urlParams.get('type');
-    
     if (accessToken && type === 'email_change') {
       setIsConfirmation(true);
       setSuccess(true);
     }
   }, []);
-
   const handleEmailChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
     if (!user) {
       setError('You must be logged in to change your email');
       return;
     }
-
     if (newEmail === user.email) {
       setError('New email must be different from current email');
       return;
     }
-
     try {
       await updateEmail(newEmail);
       setSuccess(true);
@@ -46,7 +38,6 @@ export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
       setError(err.message || 'Failed to update email');
     }
   };
-
   if (success) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-green-600 flex items-center justify-center py-12 px-4">
@@ -74,7 +65,6 @@ export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
       </div>
     );
   }
-
   if (!user) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-green-600 flex items-center justify-center py-12 px-4">
@@ -96,7 +86,6 @@ export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-green-600 flex items-center justify-center py-12 px-4">
       <div className="max-w-md w-full">
@@ -107,7 +96,6 @@ export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
           <ArrowLeft className="w-5 h-5" />
           Back to Dashboard
         </button>
-
         <div className="bg-white rounded-2xl shadow-xl p-8">
           <div className="text-center mb-8">
             <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-green-500 rounded-xl flex items-center justify-center mx-auto mb-4">
@@ -116,20 +104,17 @@ export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
             <h1 className="text-2xl font-bold text-gray-900">Change Email</h1>
             <p className="text-gray-500 mt-1">Update your email address</p>
           </div>
-
           <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-sm text-blue-800">
               <strong>Current Email:</strong> {user.email}
             </p>
           </div>
-
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-red-600" />
               <span className="text-red-600 text-sm">{error}</span>
             </div>
           )}
-
           <form onSubmit={handleEmailChange} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">New Email</label>
@@ -145,13 +130,11 @@ export default function ChangeEmailPage({ onNavigate }: ChangeEmailPageProps) {
                 />
               </div>
             </div>
-
             <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
               <p className="text-sm text-yellow-800">
                 You'll receive a confirmation email at your new address. Click the link to complete the change.
               </p>
             </div>
-
             <button
               type="submit"
               disabled={isLoading}

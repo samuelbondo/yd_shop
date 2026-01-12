@@ -4,8 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { notificationService } from '../../lib/notifications';
 import { errorHandler } from '../../lib/errorHandler';
 import { sanitize } from '../../lib/sanitize';
-import { Package, Clock, CheckCircle, Truck, AlertCircle, Eye, Edit, Filter, Search, Calendar, Download, RefreshCw, Check, X, User, Phone, MapPin, DollarSign, Store } from 'lucide-react';
-
+import { Package, Clock, CheckCircle, Truck, AlertCircle, Eye, Edit, Filter, Search, Calendar, Download, RefreshCw, Check, X, User, Phone, MapPin, DollarSign, Store, Send } from 'lucide-react';
 interface Order {
   id: string;
   order_number: string;
@@ -25,7 +24,6 @@ interface Order {
   items: Array<{ product_name: string; quantity: number; unit_price: number; total_price: number }>;
   payment?: { status: string; payment_method: string; proof_image_url: string }[];
 }
-
 export default function OrderManagement({ onNavigate }: { onNavigate: (page: string) => void }) {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -39,12 +37,10 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [vendorGrouping, setVendorGrouping] = useState(false);
-
   useEffect(() => {
     fetchOrders();
     setupRealTimeUpdates();
   }, [filter, searchTerm, dateFilter, monthFilter, yearFilter]);
-
   const fetchOrders = async () => {
     setLoading(true);
     try {
@@ -65,17 +61,14 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
           payments(status, payment_method, proof_image_url)
         `)
         .order('created_at', { ascending: false });
-
       // Status filter
       if (filter !== 'all') {
         query = query.eq('status', filter);
       }
-
       // Search filter (order number, customer name, phone)
       if (searchTerm) {
         query = query.or(`order_number.ilike.%${searchTerm}%,customer_name.ilike.%${searchTerm}%,customer_phone.ilike.%${searchTerm}%`);
       }
-
       // Date filters
       if (dateFilter) {
         const startDate = new Date(dateFilter);
@@ -83,20 +76,17 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
         endDate.setDate(endDate.getDate() + 1);
         query = query.gte('created_at', startDate.toISOString()).lt('created_at', endDate.toISOString());
       }
-
       if (monthFilter) {
         const [year, month] = monthFilter.split('-');
         const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
         const endDate = new Date(parseInt(year), parseInt(month), 0, 23, 59, 59);
         query = query.gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString());
       }
-
       if (yearFilter) {
         const startDate = new Date(parseInt(yearFilter), 0, 1);
         const endDate = new Date(parseInt(yearFilter), 11, 31, 23, 59, 59);
         query = query.gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString());
       }
-
       const { data } = await query;
       setOrders(data || []);
     } catch (error) {
@@ -105,13 +95,11 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
       setLoading(false);
     }
   };
-
   const refreshData = async () => {
     setRefreshing(true);
     await fetchOrders();
     setRefreshing(false);
   };
-
   const setupRealTimeUpdates = () => {
     const subscription = supabase
       .channel('orders-updates')
@@ -123,10 +111,8 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
         fetchOrders();
       })
       .subscribe();
-
     return () => subscription.unsubscribe();
   };
-
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
       const { error } = await supabase.rpc('update_order_status', {
@@ -134,25 +120,20 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
         new_status: newStatus,
         notes: `Status updated by admin to ${newStatus}`
       });
-
       if (error) throw error;
-
       fetchOrders();
     } catch (error) {
       await errorHandler.handleApiError(error, 'updateOrderStatus');
     }
   };
-
   const approveOrder = async (orderId: string) => {
     await updateOrderStatus(orderId, 'confirmed');
   };
-
   const rejectOrder = async (orderId: string) => {
     if (window.confirm('Are you sure you want to reject this order? This action cannot be undone.')) {
       await updateOrderStatus(orderId, 'cancelled');
     }
   };
-
   const exportOrders = () => {
     const csvContent = [
       ['Order Number', 'Customer', 'Phone', 'Status', 'Total', 'Date', 'Items'].join(','),
@@ -166,7 +147,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
         order.items.map(item => `${item.product_name} x${item.quantity}`).join('; ')
       ].join(','))
     ].join('\n');
-
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -175,7 +155,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
     a.click();
     URL.revokeObjectURL(url);
   };
-
   const clearFilters = () => {
     setFilter('all');
     setSearchTerm('');
@@ -183,7 +162,18 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
     setMonthFilter('');
     setYearFilter('');
   };
-
+  const resendOrderNotification = async (orderId: string) => {
+    try {
+      const result = await notificationService.resendOrderNotification(orderId);
+      if (result.success) {
+        alert('Notification resent successfully!');
+      } else {
+        alert(`Failed to resend notification: ${result.message}`);
+      }
+    } catch (error) {
+      await errorHandler.handleApiError(error, 'resendOrderNotification');
+    }
+  };
   const getStatusColor = (status: string) => {
     const colors = {
       pending: 'bg-yellow-100 text-yellow-800',
@@ -196,7 +186,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
     };
     return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
-
   const getStatusIcon = (status: string) => {
     const icons = {
       pending: <Clock className="w-4 h-4" />,
@@ -209,7 +198,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
     };
     return icons[status as keyof typeof icons] || <Clock className="w-4 h-4" />;
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -217,7 +205,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center">
@@ -225,7 +212,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
       </div>
     );
   }
-
   return (
     <div className="p-6">
       {/* Header */}
@@ -268,7 +254,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
           </button>
         </div>
       </div>
-
       {/* Filters */}
       {showFilters && (
         <div className="bg-white rounded-lg border p-4 mb-6">
@@ -287,7 +272,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                 />
               </div>
             </div>
-
             {/* Date Filter */}
             <div>
               <label className="block text-sm font-medium mb-1">Specific Date</label>
@@ -298,7 +282,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
-
             {/* Month Filter */}
             <div>
               <label className="block text-sm font-medium mb-1">Month</label>
@@ -309,7 +292,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
-
             {/* Year Filter */}
             <div>
               <label className="block text-sm font-medium mb-1">Year</label>
@@ -325,7 +307,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
               </select>
             </div>
           </div>
-
           {/* Status Filters */}
           <div className="flex flex-wrap gap-2 mb-4">
             {['all', 'pending', 'confirmed', 'processing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'cancelled'].map((status) => (
@@ -342,7 +323,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
               </button>
             ))}
           </div>
-
           <button
             onClick={clearFilters}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
@@ -351,7 +331,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
           </button>
         </div>
       )}
-
       {/* Orders List */}
       {vendorGrouping ? (
         <VendorGroupedOrders 
@@ -383,15 +362,14 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                       {order.status.replace(/_/g, ' ').toUpperCase()}
                     </div>
                   </div>
-                  
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4 text-gray-400" />
-                      <span>{order.customer_name}</span>
+                      <span>{String(order.customer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Phone className="w-4 h-4 text-gray-400" />
-                      <span>{order.customer_phone}</span>
+                      <span>{String(order.customer_phone || '').replace(/[<>&"']/g, '').substring(0, 20)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-gray-400" />
@@ -404,18 +382,17 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                     {order.rider?.users?.full_name && (
                       <div className="flex items-center gap-2">
                         <Truck className="w-4 h-4 text-gray-400" />
-                        <span>Rider: {order.rider.users.full_name}</span>
+                        <span>Rider: {String(order.rider.users.full_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</span>
                       </div>
                     )}
                   </div>
-
                   {/* Items Preview */}
                   <div className="mt-3">
                     <p className="text-sm text-gray-500 mb-1">Items ({order.items.length}):</p>
                     <div className="text-sm text-gray-700">
                       {order.items.slice(0, 2).map((item, i) => (
                         <span key={i}>
-                          {sanitize.html(item.product_name)} x{item.quantity}
+                          {String(item.product_name || '').replace(/[<>&"']/g, '').substring(0, 50)} x{item.quantity}
                           {i < Math.min(order.items.length, 2) - 1 && ', '}
                         </span>
                       ))}
@@ -425,7 +402,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                     </div>
                   </div>
                 </div>
-
                 {/* Actions */}
                 <div className="flex flex-col gap-2 min-w-[200px]">
                   <button
@@ -435,7 +411,15 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                     <Eye className="w-4 h-4" />
                     View Details
                   </button>
-                  
+                  {user?.role === 'admin' && (
+                    <button
+                      onClick={() => resendOrderNotification(order.id)}
+                      className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center justify-center gap-2"
+                    >
+                      <Send className="w-4 h-4" />
+                      Resend Notification
+                    </button>
+                  )}
                   {order.status === 'pending' && (
                     <div className="flex gap-2">
                       <button
@@ -454,7 +438,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                       </button>
                     </div>
                   )}
-                  
                   {order.status === 'confirmed' && (
                     <button
                       onClick={() => updateOrderStatus(order.id, 'processing')}
@@ -463,7 +446,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                       Start Processing
                     </button>
                   )}
-                  
                   {order.status === 'processing' && (
                     <>
                       <button
@@ -480,7 +462,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                       </button>
                     </>
                   )}
-
                   {order.status === 'ready_for_pickup' && (
                     <>
                       <button
@@ -497,7 +478,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
                       </button>
                     </>
                   )}
-
                   {order.status === 'out_for_delivery' && (
                     <button
                       onClick={() => updateOrderStatus(order.id, 'delivered')}
@@ -513,7 +493,6 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
           )}
         </div>
       )}
-
       {/* Order Details Modal */}
       {selectedOrder && (
         <OrderDetailsModal 
@@ -527,17 +506,14 @@ export default function OrderManagement({ onNavigate }: { onNavigate: (page: str
     </div>
   );
 }
-
 function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject }: any) {
   const [updating, setUpdating] = useState(false);
   const [riders, setRiders] = useState<any[]>([]);
   const [selectedRider, setSelectedRider] = useState('');
   const [showRiderAssignment, setShowRiderAssignment] = useState(false);
-
   useEffect(() => {
     fetchAvailableRiders();
   }, []);
-
   const fetchAvailableRiders = async () => {
     try {
       // First, auto-sync rider profiles for users with rider role
@@ -545,10 +521,7 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
         .from('users')
         .select('id, full_name, phone, email')
         .eq('role', 'rider');
-      
       if (!userError && riderUsers && riderUsers.length > 0) {
-        console.log('Found rider users, syncing profiles:', riderUsers);
-        
         // Sync profiles for each rider user
         for (const user of riderUsers) {
           try {
@@ -560,72 +533,56 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
           }
         }
       }
-      
       // Get rider profiles
       const { data: profiles, error: profileError } = await supabase
         .from('rider_profiles')
         .select('id, user_id, vehicle_type, availability');
-      
       if (profileError) {
         console.error('Error fetching rider profiles:', profileError);
         setRiders([]);
         return;
       }
-      
       if (!profiles || profiles.length === 0) {
-        console.log('No rider profiles found');
         setRiders([]);
         return;
       }
-      
       // Get unique user IDs from profiles
       const userIds = [...new Set(profiles.map(p => p.user_id).filter(Boolean))];
-      
       if (userIds.length === 0) {
-        console.log('No valid user IDs in profiles');
         setRiders([]);
         return;
       }
-      
       // Get user data for all rider user IDs
       const { data: users, error: usersError } = await supabase
         .from('users')
         .select('id, full_name, phone, email')
         .in('id', userIds);
-      
       if (usersError) {
         console.error('Error fetching users:', usersError);
       }
-      
       // Create user lookup map
       const userMap = new Map();
       (users || []).forEach(user => {
         userMap.set(user.id, user);
       });
-      
       // If no users found, use rider users as fallback
       if (users?.length === 0 && riderUsers?.length > 0) {
         riderUsers.forEach(user => {
           userMap.set(user.id, user);
         });
       }
-      
       // Map profiles to riders with user data
       const riders = profiles.map((profile, index) => {
         const user = userMap.get(profile.user_id);
         // Use the actual rider user data we found earlier
         const riderUser = riderUsers && riderUsers.length > index ? riderUsers[index] : (riderUsers && riderUsers[0]);
-        
         // For production: show actual names with proper fallbacks
         let displayName = user?.full_name || riderUser?.full_name;
-        
         // If no name found, create a meaningful identifier
         if (!displayName) {
           displayName = `Rider Profile ${profile.id.slice(-4).toUpperCase()}`;
         }
-        
         const displayPhone = user?.phone || riderUser?.phone || 'Phone not set';
-        
         return {
           id: profile.id,
           user_id: profile.user_id,
@@ -636,44 +593,32 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
           availability: profile.availability || 'available'
         };
       });
-      
-      console.log('Available riders:', riders);
       setRiders(riders);
-      
     } catch (err) {
       console.error('Exception fetching riders:', err);
       setRiders([]);
     }
   };
-
   const assignRider = async () => {
     if (!selectedRider) {
       alert('Please select a rider first');
       return;
     }
-    
     setUpdating(true);
     try {
-      console.log('Assigning rider:', selectedRider, 'to order:', order.id);
-      
       const { data, error } = await supabase
         .from('orders')
         .update({ rider_id: selectedRider })
         .eq('id', order.id)
         .select('id, rider_id, order_number');
-
       if (error) {
         console.error('Assignment error:', error);
         throw error;
       }
-      
-      console.log('Assignment result:', data);
       alert('Rider assigned successfully!');
-      
       setShowRiderAssignment(false);
       setSelectedRider('');
       onClose();
-      
       // Refresh the page to show updated data
       window.location.reload();
     } catch (error) {
@@ -683,25 +628,21 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
       setUpdating(false);
     }
   };
-
   const handleStatusUpdate = async (newStatus: string) => {
     setUpdating(true);
     await onUpdateStatus(order.id, newStatus);
     setUpdating(false);
   };
-
   const handleApprove = async () => {
     setUpdating(true);
     await onApprove(order.id);
     setUpdating(false);
   };
-
   const handleReject = async () => {
     setUpdating(true);
     await onReject(order.id);
     setUpdating(false);
   };
-
   const formatPrice = (price: number) => {
     if (!price || isNaN(price)) return '0 RWF';
     return new Intl.NumberFormat('en-RW', {
@@ -710,7 +651,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -727,7 +667,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
             <X className="w-6 h-6" />
           </button>
         </div>
-
         <div className="p-6 space-y-6">
           {/* Status and Actions */}
           <div className="bg-gray-50 rounded-lg p-4">
@@ -751,7 +690,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                 {order.status.replace(/_/g, ' ').toUpperCase()}
               </div>
               </div>
-              
               {/* Quick Actions */}
               <div className="flex flex-wrap gap-2">
                 {order.status === 'pending' && (
@@ -774,7 +712,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                     </button>
                   </>
                 )}
-                
                 {order.status === 'confirmed' && (
                   <button
                     onClick={() => handleStatusUpdate('processing')}
@@ -784,7 +721,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                     Start Processing
                   </button>
                 )}
-                
                 {order.status === 'processing' && (
                   <>
                     <button
@@ -803,7 +739,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                     </button>
                   </>
                 )}
-
                 {order.status === 'ready_for_pickup' && (
                   <>
                     <button
@@ -822,7 +757,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                     </button>
                   </>
                 )}
-
                 {order.status === 'out_for_delivery' && (
                   <button
                     onClick={() => handleStatusUpdate('delivered')}
@@ -835,7 +769,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               </div>
             </div>
           </div>
-
           {/* Customer and Delivery Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white border rounded-lg p-4">
@@ -846,21 +779,20 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               <div className="space-y-2 text-sm">
                 <div>
                   <span className="text-gray-500">Name:</span>
-                  <p className="font-medium">{sanitize.html(order.customer_name)}</p>
+                  <p className="font-medium">{String(order.customer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
                 </div>
                 <div>
                   <span className="text-gray-500">Phone:</span>
-                  <p className="font-medium">{sanitize.html(order.customer_phone)}</p>
+                  <p className="font-medium">{String(order.customer_phone || '').replace(/[<>&"']/g, '').substring(0, 20)}</p>
                 </div>
                 {order.customer_email && (
                   <div>
                     <span className="text-gray-500">Email:</span>
-                    <p className="font-medium">{order.customer_email}</p>
+                    <p className="font-medium">{String(order.customer_email || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
                   </div>
                 )}
               </div>
             </div>
-
             <div className="bg-white border rounded-lg p-4">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-green-600" />
@@ -869,18 +801,18 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               <div className="space-y-2 text-sm">
                 <div>
                   <span className="text-gray-500">Address:</span>
-                  <p className="font-medium">{sanitize.html(order.delivery_address)}</p>
+                  <p className="font-medium">{String(order.delivery_address || '').replace(/[<>&"']/g, '').substring(0, 200)}</p>
                 </div>
                 {order.delivery_notes && (
                   <div>
                     <span className="text-gray-500">Notes:</span>
-                    <p className="font-medium">{sanitize.html(order.delivery_notes)}</p>
+                    <p className="font-medium">{String(order.delivery_notes || '').replace(/[<>&"']/g, '').substring(0, 200)}</p>
                   </div>
                 )}
                 {order.rider?.users?.full_name && (
                   <div>
                     <span className="text-gray-500">Assigned Rider:</span>
-                    <p className="font-medium">{order.rider.users.full_name}</p>
+                    <p className="font-medium">{String(order.rider.users.full_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
                   </div>
                 )}
                 {order.delivery_photo_url && (
@@ -897,7 +829,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               </div>
             </div>
           </div>
-
           {/* Order Timeline */}
           <div className="bg-white border rounded-lg p-4">
             <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -915,7 +846,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               </div>
             </div>
           </div>
-
           {/* Payment Information */}
           {order.payments && order.payments.length > 0 && (
             <div className="bg-white border rounded-lg p-4">
@@ -962,7 +892,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               )}
             </div>
           )}
-
           {/* Order Items */}
           <div className="bg-white border rounded-lg p-4">
             <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -985,12 +914,12 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                     </div>
                   )}
                   <div className="flex-1">
-                    <p className="font-medium">{sanitize.html(item.product_name)}</p>
+                    <p className="font-medium">{String(item.product_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</p>
                     {item.selected_image && (
                       <p className="text-xs text-green-600">
-                        Selected: {item.selected_image.alt_text || 'Custom image'}
-                        {item.selected_image.brand && ` • ${item.selected_image.brand}`}
-                        {item.selected_image.color && ` • ${item.selected_image.color}`}
+                        Selected: {String(item.selected_image.alt_text || 'Custom image').replace(/[<>&"']/g, '').substring(0, 50)}
+                        {item.selected_image.brand && ` • ${String(item.selected_image.brand).replace(/[<>&"']/g, '').substring(0, 30)}`}
+                        {item.selected_image.color && ` • ${String(item.selected_image.color).replace(/[<>&"']/g, '').substring(0, 20)}`}
                       </p>
                     )}
                     <p className="text-sm text-gray-500">
@@ -1001,7 +930,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                 </div>
               ))}
             </div>
-            
             {/* Order Summary */}
             <div className="mt-4 pt-4 border-t space-y-2">
               <div className="flex justify-between text-sm">
@@ -1020,7 +948,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
               </div>
             </div>
           </div>
-
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t">
             <button
@@ -1032,7 +959,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
           </div>
         </div>
       </div>
-      
       {/* Rider Assignment Modal */}
       {showRiderAssignment && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -1051,7 +977,7 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
                 ) : (
                   riders.map(rider => (
                     <option key={rider.id} value={rider.id}>
-                      {rider.full_name} - {rider.phone}
+                      {String(rider.full_name || '').replace(/[<>&"']/g, '').substring(0, 50)} - {String(rider.phone || '').replace(/[<>&"']/g, '').substring(0, 20)}
                     </option>
                   ))
                 )}
@@ -1078,7 +1004,6 @@ function OrderDetailsModal({ order, onClose, onUpdateStatus, onApprove, onReject
     </div>
   );
 }
-
 // Vendor Grouped Orders Component
 function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOrder, onUpdateStatus, formatPrice, getStatusColor, getStatusIcon }: any) {
   // Group orders by vendor
@@ -1098,9 +1023,7 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
     groups[vendorKey].total_revenue += order.total || 0;
     return groups;
   }, {});
-
   const vendorGroupsArray = Object.values(vendorGroups);
-
   return (
     <div className="space-y-6">
       {vendorGroupsArray.map((group: any) => (
@@ -1123,7 +1046,6 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
                   </p>
                 </div>
               </div>
-              
               <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                 group.vendor_id ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
               }`}>
@@ -1131,7 +1053,6 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
               </span>
             </div>
           </div>
-
           {/* Orders in this vendor group */}
           <div className="divide-y">
             {group.orders.map((order: any) => (
@@ -1146,15 +1067,14 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
                         {order.status.replace(/_/g, ' ').toUpperCase()}
                       </div>
                     </div>
-                    
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div className="flex items-center gap-2">
                         <User className="w-4 h-4 text-gray-400" />
-                        <span>{sanitize.html(order.customer_name)}</span>
+                        <span>{String(order.customer_name || '').replace(/[<>&"']/g, '').substring(0, 100)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Phone className="w-4 h-4 text-gray-400" />
-                        <span>{sanitize.html(order.customer_phone)}</span>
+                        <span>{String(order.customer_phone || '').replace(/[<>&"']/g, '').substring(0, 20)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-gray-400" />
@@ -1165,7 +1085,6 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
                         <span className="font-semibold text-green-600">{formatPrice(order.total)}</span>
                       </div>
                     </div>
-
                     {/* Items Preview */}
                     <div className="mt-3">
                       <p className="text-sm text-gray-500 mb-1">Items ({order.items?.length || 0}):</p>
@@ -1182,7 +1101,6 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
                       </div>
                     </div>
                   </div>
-
                   {/* Actions */}
                   <div className="flex flex-col gap-2 min-w-[200px]">
                     <button
@@ -1192,7 +1110,6 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
                       <Eye className="w-4 h-4" />
                       View Details
                     </button>
-                    
                     {order.status === 'pending' && (
                       <div className="flex gap-2">
                         <button
@@ -1218,7 +1135,6 @@ function VendorGroupedOrders({ orders, onSelectOrder, onApproveOrder, onRejectOr
           </div>
         </div>
       ))}
-      
       {vendorGroupsArray.length === 0 && (
         <div className="text-center py-8 text-gray-500">
           No orders found matching your criteria.

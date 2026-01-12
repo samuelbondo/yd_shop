@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { User, Camera, Save, Phone, Mail, MapPin, Building, CreditCard, Upload } from 'lucide-react';
-
 export default function VendorProfile() {
   const { user, updateUser } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -21,14 +20,11 @@ export default function VendorProfile() {
     airtel_number: '',
     airtel_name: ''
   });
-
   useEffect(() => {
     fetchData();
   }, [user]);
-
   const fetchData = async () => {
     if (!user?.id) return;
-
     // Fetch locations
     const { data: locationsData } = await supabase
       .from('locations')
@@ -36,14 +32,12 @@ export default function VendorProfile() {
       .eq('is_active', true)
       .order('district');
     setLocations(locationsData || []);
-
     // Fetch vendor profile
     const { data: vendorData } = await supabase
       .from('vendor_profiles')
       .select('*')
       .eq('user_id', user.id)
       .single();
-
     setFormData({
       full_name: user.full_name || '',
       phone: user.phone || '',
@@ -58,51 +52,40 @@ export default function VendorProfile() {
       airtel_name: vendorData?.airtel_name || ''
     });
   };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData(prev => ({
       ...prev,
       [e.target.name]: e.target.value
     }));
   };
-
   const uploadAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
       setUploading(true);
-      
       if (!event.target.files || event.target.files.length === 0) return;
-
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const fileName = `${user?.id}-${Math.random()}.${fileExt}`;
       const filePath = `avatars/${fileName}`;
-
       const { error: uploadError } = await supabase.storage
         .from('user-avatars')
         .upload(filePath, file);
-
       if (uploadError) throw uploadError;
-
       const { data } = supabase.storage
         .from('user-avatars')
         .getPublicUrl(filePath);
-
       setFormData(prev => ({
         ...prev,
         avatar_url: data.publicUrl
       }));
-
     } catch (error: any) {
       alert('Error uploading avatar: ' + error.message);
     } finally {
       setUploading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-
     setLoading(true);
     try {
       // Update users table
@@ -115,14 +98,11 @@ export default function VendorProfile() {
           updated_at: new Date().toISOString()
         })
         .eq('id', user.id);
-
       if (userError) throw userError;
-
       // Update vendor_profiles table
       const { error: vendorError } = await supabase
         .from('vendor_profiles')
-        .upsert({
-          user_id: user.id,
+        .update({
           business_name: formData.business_name,
           business_description: formData.business_description,
           location_id: formData.location_id || null,
@@ -132,10 +112,9 @@ export default function VendorProfile() {
           airtel_number: formData.airtel_number,
           airtel_name: formData.airtel_name,
           updated_at: new Date().toISOString()
-        });
-
+        })
+        .eq('user_id', user.id);
       if (vendorError) throw vendorError;
-
       // Update auth context
       await updateUser({
         ...user,
@@ -144,7 +123,6 @@ export default function VendorProfile() {
         avatar_url: formData.avatar_url,
         updated_at: new Date().toISOString()
       });
-
       alert('Profile updated successfully!');
     } catch (error: any) {
       alert('Error updating profile: ' + error.message);
@@ -152,12 +130,10 @@ export default function VendorProfile() {
       setLoading(false);
     }
   };
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="bg-white rounded-xl border shadow-sm p-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Vendor Profile</h2>
-        
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Avatar Section */}
           <div className="flex items-center gap-6">
@@ -180,7 +156,6 @@ export default function VendorProfile() {
               {uploading && <p className="text-sm text-blue-600">Uploading...</p>}
             </div>
           </div>
-
           {/* Personal Information */}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h3>
@@ -218,7 +193,6 @@ export default function VendorProfile() {
               </div>
             </div>
           </div>
-
           {/* Business Information */}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Business Information</h3>
@@ -276,7 +250,6 @@ export default function VendorProfile() {
               </div>
             </div>
           </div>
-
           {/* Payment Information */}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Payment Information</h3>
@@ -327,7 +300,6 @@ export default function VendorProfile() {
               </div>
             </div>
           </div>
-
           {/* Action Buttons */}
           <div className="flex gap-4 pt-4">
             <button

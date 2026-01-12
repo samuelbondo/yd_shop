@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ReviewService } from '../../lib/reviewService';
 import { Star, X, Send } from 'lucide-react';
-
 interface ReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -16,22 +15,18 @@ interface ReviewModalProps {
   };
   onReviewSubmitted: () => void;
 }
-
 export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitted }: ReviewModalProps) {
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (rating === 0) {
       alert('Please select a rating');
       return;
     }
-
     setSubmitting(true);
     try {
       const result = await ReviewService.createReview({
@@ -42,7 +37,6 @@ export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitte
         title: title.trim() || undefined,
         comment: comment.trim() || undefined
       });
-
       if (result.error) {
         alert(result.error);
       } else {
@@ -60,9 +54,7 @@ export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitte
       setSubmitting(false);
     }
   };
-
   if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
@@ -76,14 +68,12 @@ export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitte
             <X className="w-5 h-5" />
           </button>
         </div>
-
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Product Info */}
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="font-medium text-gray-900">{product.product_name}</h3>
             <p className="text-sm text-gray-500">Order #{product.orders.order_number}</p>
           </div>
-
           {/* Rating */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -118,7 +108,6 @@ export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitte
               </p>
             )}
           </div>
-
           {/* Title */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -133,7 +122,6 @@ export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitte
               maxLength={100}
             />
           </div>
-
           {/* Comment */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -151,7 +139,6 @@ export default function ReviewModal({ isOpen, onClose, product, onReviewSubmitte
               {comment.length}/500 characters
             </p>
           </div>
-
           {/* Submit Button */}
           <div className="flex gap-3 pt-4">
             <button

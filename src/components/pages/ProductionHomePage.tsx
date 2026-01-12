@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { ProductService } from '../../lib/productService';
-
 export default function ProductionHomePage() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -13,7 +12,6 @@ export default function ProductionHomePage() {
       button_text: 'Shop Now'
     }]
   });
-
   // Load real data after render
   useEffect(() => {
     const loadData = async () => {
@@ -23,20 +21,17 @@ export default function ProductionHomePage() {
         if (!productsResult.error) {
           setProducts(productsResult.data.filter(p => p.status === 'active'));
         }
-
         // Load categories
         const categoriesResult = await ProductService.getCategories();
         if (!categoriesResult.error) {
           setCategories(categoriesResult.data);
         }
-
         // Load banner settings
         const { data: bannerData } = await supabase
           .from('system_settings')
           .select('*')
           .eq('key', 'banner_settings')
           .single();
-        
         if (bannerData?.value) {
           setBannerSettings({ ...bannerSettings, ...bannerData.value });
         }
@@ -44,10 +39,8 @@ export default function ProductionHomePage() {
         console.error('Error loading data:', error);
       }
     };
-
     loadData();
   }, []);
-
   const formatPrice = (price) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -55,7 +48,6 @@ export default function ProductionHomePage() {
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -78,24 +70,22 @@ export default function ProductionHomePage() {
           </div>
         </div>
       </header>
-
       {/* Hero Banner */}
       {bannerSettings.show_banner && (
         <section className="bg-gradient-to-r from-blue-600 to-green-600 text-white py-16">
           <div className="max-w-7xl mx-auto px-4 text-center">
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
-              {bannerSettings.slides[0]?.title || 'Welcome to Young Devs Market'}
+              {String(bannerSettings.slides[0]?.title || 'Welcome to Young Devs Market').replace(/[<>&"']/g, '').substring(0, 100)}
             </h1>
             <p className="text-xl mb-8 opacity-90">
-              {bannerSettings.slides[0]?.subtitle || "Rwanda's fastest-growing student marketplace"}
+              {String(bannerSettings.slides[0]?.subtitle || "Rwanda's fastest-growing student marketplace").replace(/[<>&"']/g, '').substring(0, 200)}
             </p>
             <button className="px-8 py-4 bg-white text-blue-600 rounded-xl font-semibold hover:bg-yellow-300 transition">
-              {bannerSettings.slides[0]?.button_text || 'Shop Now'} →
+              {String(bannerSettings.slides[0]?.button_text || 'Shop Now').replace(/[<>&"']/g, '').substring(0, 50)} →
             </button>
           </div>
         </section>
       )}
-
       {/* Features */}
       <section className="py-12 bg-white">
         <div className="max-w-7xl mx-auto px-4">
@@ -131,7 +121,6 @@ export default function ProductionHomePage() {
           </div>
         </div>
       </section>
-
       {/* Categories */}
       <section className="py-12">
         <div className="max-w-7xl mx-auto px-4">
@@ -150,7 +139,7 @@ export default function ProductionHomePage() {
                     {cat.icon === 'dumbbell' && '🏋️'}
                     {cat.icon === 'wrench' && '🔧'}
                   </div>
-                  <p className="text-xs font-medium">{cat.name}</p>
+                  <p className="text-xs font-medium">{String(cat.name || '').replace(/[<>&"']/g, '').substring(0, 50)}</p>
                 </div>
               ))
             ) : (
@@ -165,7 +154,6 @@ export default function ProductionHomePage() {
           </div>
         </div>
       </section>
-
       {/* Products */}
       <section className="py-12 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4">
@@ -186,8 +174,8 @@ export default function ProductionHomePage() {
                     )}
                   </div>
                   <div className="p-4">
-                    <h3 className="font-semibold mb-1 truncate">{product.name}</h3>
-                    <p className="text-sm text-gray-500 mb-2 line-clamp-2">{product.description}</p>
+                    <h3 className="font-semibold mb-1 truncate">{String(product.name || '').replace(/[<>&"']/g, '').substring(0, 100)}</h3>
+                    <p className="text-sm text-gray-500 mb-2 line-clamp-2">{String(product.description || '').replace(/[<>&"']/g, '').substring(0, 200)}</p>
                     <p className="font-bold text-blue-600">{formatPrice(product.price)}</p>
                     {product.stock_quantity <= 5 && (
                       <p className="text-xs text-orange-500 mt-1">Only {product.stock_quantity} left!</p>
@@ -211,7 +199,6 @@ export default function ProductionHomePage() {
           </div>
         </div>
       </section>
-
       {/* CTA Section */}
       <section className="py-16 bg-gradient-to-r from-blue-600 to-green-600 text-white">
         <div className="max-w-4xl mx-auto px-4 text-center">
@@ -229,7 +216,6 @@ export default function ProductionHomePage() {
           </div>
         </div>
       </section>
-
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 text-center">

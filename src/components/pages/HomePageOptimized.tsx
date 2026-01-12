@@ -6,12 +6,10 @@ import { usePlatform } from '../../contexts/PlatformContext';
 import { usePlatformSettings } from '../../contexts/PlatformSettingsContext';
 import ProductCard from '../ui/ProductCard';
 import { Search, Filter, ArrowRight, Star, Truck, Shield, Clock, CreditCard } from 'lucide-react';
-
 interface HomePageOptimizedProps {
   onViewProduct: (product: Product) => void;
   onNavigate: (page: string) => void;
 }
-
 export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePageOptimizedProps) {
   const { settings } = usePlatform();
   const { bannerSettings } = usePlatformSettings();
@@ -25,12 +23,10 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [testimonials, setTestimonials] = useState<any[]>([]);
-
   // Optimized data fetching with minimal re-renders
   const fetchInitialData = useCallback(async () => {
     try {
       setLoading(true);
-      
       // Use optimized RPC function if available
       try {
         const { data: fastProducts, error: rpcError } = await supabase.rpc('get_public_products_fast');
@@ -46,20 +42,17 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           setProducts(productsResult.data.filter(p => p.status === 'active'));
         }
       }
-      
       // Fetch categories
       const categoriesResult = await ProductService.getCategories();
       if (!categoriesResult.error) {
         setCategories(categoriesResult.data);
       }
-      
     } catch (error) {
       console.error('Error fetching initial data:', error);
     } finally {
       setLoading(false);
     }
   }, []);
-
   // Load testimonials in background
   const loadTestimonials = useCallback(async () => {
     try {
@@ -81,17 +74,14 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
       console.error('Error loading testimonials:', error);
     }
   }, []);
-
   useEffect(() => {
     fetchInitialData();
     // Load testimonials after 500ms delay
     setTimeout(loadTestimonials, 500);
   }, [fetchInitialData, loadTestimonials]);
-
   // Memoized filtered products
   const filteredProducts = useMemo(() => {
     let result = [...products];
-
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(p => 
@@ -100,13 +90,10 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
         p.category?.name?.toLowerCase().includes(query)
       );
     }
-
     if (selectedCategory) {
       result = result.filter(p => p.category_id === selectedCategory);
     }
-
     result = result.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1]);
-
     switch (sortBy) {
       case 'price-low':
         result.sort((a, b) => a.price - b.price);
@@ -123,26 +110,20 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
       default:
         result.sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
     }
-
     return result;
   }, [products, searchQuery, selectedCategory, priceRange, sortBy]);
-
   const featuredProducts = useMemo(() => 
     products.filter(p => p.is_featured).slice(0, 6), 
     [products]
   );
-
   // Auto-advance slides
   useEffect(() => {
     if (!bannerSettings.auto_play || !bannerSettings.show_banner || bannerSettings.slides?.length <= 1) return;
-    
     const interval = setInterval(() => {
       setCurrentSlide(prev => (prev + 1) % bannerSettings.slides.length);
     }, bannerSettings.slide_duration);
-    
     return () => clearInterval(interval);
   }, [bannerSettings]);
-
   const formatPrice = useCallback((price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -150,7 +131,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   }, []);
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -175,9 +155,7 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
       </div>
     );
   }
-
   const activeSlide = bannerSettings.slides?.[currentSlide] || bannerSettings.slides?.[0];
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero Banner */}
@@ -192,20 +170,19 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
                  }}>
               <div className="absolute inset-0 bg-black/40"></div>
             </div>
-            
             <div className="relative h-full flex items-center justify-center z-10 px-4">
               <div className="text-center max-w-2xl mx-auto">
                 <h1 className="text-2xl md:text-4xl font-bold mb-4 text-white leading-tight">
-                  {activeSlide?.title || 'Welcome to Young Devs Market'}
+                  {String(activeSlide?.title || 'Welcome to Young Devs Market').replace(/[<>&"']/g, '').substring(0, 100)}
                 </h1>
                 <p className="text-base md:text-lg mb-6 text-white/90">
-                  {activeSlide?.subtitle || 'Rwanda\'s fastest-growing student marketplace'}
+                  {String(activeSlide?.subtitle || 'Rwanda\'s fastest-growing student marketplace').replace(/[<>&"']/g, '').substring(0, 200)}
                 </p>
                 <button 
                   onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-white text-blue-600 rounded-xl font-semibold hover:bg-yellow-300 hover:text-blue-700 transition-all shadow-lg"
                 >
-                  {activeSlide?.button_text || 'Shop Now'}
+                  {String(activeSlide?.button_text || 'Shop Now').replace(/[<>&"']/g, '').substring(0, 50)}
                   <ArrowRight className="w-5 h-5" />
                 </button>
               </div>
@@ -213,7 +190,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           </div>
         </section>
       )}
-
       {/* Features */}
       <section className="py-12 bg-white border-b">
         <div className="max-w-7xl mx-auto px-4">
@@ -237,7 +213,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           </div>
         </div>
       </section>
-
       {/* Categories */}
       <section className="py-12">
         <div className="max-w-7xl mx-auto px-4">
@@ -273,7 +248,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           </div>
         </div>
       </section>
-
       {/* Featured Products */}
       {featuredProducts.length > 0 && (
         <section className="py-12 bg-gradient-to-r from-orange-50 to-yellow-50">
@@ -296,7 +270,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           </div>
         </section>
       )}
-
       {/* All Products */}
       <section id="products" className="py-12">
         <div className="max-w-7xl mx-auto px-4">
@@ -307,7 +280,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
                 <p className="text-gray-500">{filteredProducts.length} products</p>
               </div>
             </div>
-            
             <div className="flex gap-3">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -319,7 +291,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
                   className="pl-10 pr-4 py-2.5 border rounded-lg w-full focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-              
               <button 
                 onClick={() => setShowFilters(!showFilters)}
                 className="px-4 py-2.5 border rounded-lg flex items-center gap-2 hover:bg-gray-50"
@@ -328,7 +299,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
                 Filter
               </button>
             </div>
-            
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -341,13 +311,11 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
               <option value="rating">Top Rated</option>
             </select>
           </div>
-
           <div className="flex gap-8">
             {/* Sidebar filters */}
             <aside className={`w-64 flex-shrink-0 ${showFilters ? 'block' : 'hidden'} md:block`}>
               <div className="bg-white rounded-xl p-6 border sticky top-24">
                 <h3 className="font-semibold text-gray-900 mb-4">Filters</h3>
-                
                 <div className="mb-6">
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Category</h4>
                   <div className="space-y-2">
@@ -375,7 +343,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
                     ))}
                   </div>
                 </div>
-
                 <button 
                   onClick={() => {
                     setSelectedCategory(null);
@@ -389,7 +356,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
                 </button>
               </div>
             </aside>
-
             {/* Products Grid */}
             <div className="flex-1">
               {filteredProducts.length > 0 ? (
@@ -425,7 +391,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           </div>
         </div>
       </section>
-
       {/* CTA Section */}
       <section className="py-16 bg-gradient-to-r from-blue-600 to-green-600">
         <div className="max-w-7xl mx-auto px-4 text-center">
@@ -451,7 +416,6 @@ export default function HomePageOptimized({ onViewProduct, onNavigate }: HomePag
           </div>
         </div>
       </section>
-
       {/* Testimonials */}
       {testimonials.length > 0 && (
         <section className="py-16 bg-gray-50">

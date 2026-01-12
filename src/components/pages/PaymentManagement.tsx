@@ -2,17 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { EscrowService } from '../../lib/escrowService';
 import { DollarSign, Clock, CheckCircle, AlertTriangle, Eye, Download } from 'lucide-react';
-
 export default function PaymentManagement() {
   const [distributions, setDistributions] = useState<any[]>([]);
   const [escrowTransactions, setEscrowTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('distributions');
-
   useEffect(() => {
     fetchPaymentData();
   }, []);
-
   const fetchPaymentData = async () => {
     try {
       const [distributionsData, escrowData] = await Promise.all([
@@ -32,7 +29,6 @@ export default function PaymentManagement() {
           `)
           .order('held_at', { ascending: false })
       ]);
-
       setDistributions(distributionsData.data || []);
       setEscrowTransactions(escrowData.data || []);
     } catch (error) {
@@ -41,7 +37,6 @@ export default function PaymentManagement() {
       setLoading(false);
     }
   };
-
   const releaseEscrow = async (orderId: string) => {
     if (confirm('Release payment from escrow?')) {
       const result = await EscrowService.releasePayment(orderId, 'manual_release');
@@ -51,7 +46,6 @@ export default function PaymentManagement() {
       }
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -59,13 +53,10 @@ export default function PaymentManagement() {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (loading) return <div className="p-6">Loading payment data...</div>;
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Payment Management</h1>
-
       <div className="flex gap-4 mb-6">
         <button
           onClick={() => setActiveTab('distributions')}
@@ -80,7 +71,6 @@ export default function PaymentManagement() {
           Escrow Transactions
         </button>
       </div>
-
       {activeTab === 'distributions' && (
         <div className="bg-white rounded-xl border">
           <div className="p-4 border-b">
@@ -122,7 +112,6 @@ export default function PaymentManagement() {
           </div>
         </div>
       )}
-
       {activeTab === 'escrow' && (
         <div className="bg-white rounded-xl border">
           <div className="p-4 border-b">

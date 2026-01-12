@@ -1,5 +1,4 @@
 import { Product, Category, Location, VendorProfile } from '../types';
-
 export const categories: Category[] = [
   { id: 'cat-1', name: 'Electronics', slug: 'electronics', description: 'Phones, laptops, accessories', icon: 'smartphone', is_active: true, sort_order: 1 },
   { id: 'cat-2', name: 'Fashion', slug: 'fashion', description: 'Clothing, shoes, accessories', icon: 'shirt', is_active: true, sort_order: 2 },
@@ -10,7 +9,6 @@ export const categories: Category[] = [
   { id: 'cat-7', name: 'Sports & Fitness', slug: 'sports-fitness', description: 'Sports equipment', icon: 'dumbbell', is_active: true, sort_order: 7 },
   { id: 'cat-8', name: 'Services', slug: 'services', description: 'Professional services', icon: 'wrench', is_active: true, sort_order: 8 },
 ];
-
 export const locations: Location[] = [
   { id: 'loc-1', province: 'Southern Province', district: 'Nyanza', sector: 'Nyanza Town', delivery_fee: 300, is_active: true },
   { id: 'loc-2', province: 'Southern Province', district: 'Huye', sector: 'Huye Town', delivery_fee: 300, is_active: true },
@@ -20,7 +18,6 @@ export const locations: Location[] = [
   { id: 'loc-6', province: 'Kigali City', district: 'Gasabo', sector: 'Remera', delivery_fee: 1000, is_active: true },
   { id: 'loc-7', province: 'Kigali City', district: 'Kicukiro', sector: 'Niboye', delivery_fee: 1000, is_active: true },
 ];
-
 export const vendors: VendorProfile[] = [
   {
     id: 'vendor-1',
@@ -56,7 +53,6 @@ export const vendors: VendorProfile[] = [
     created_at: new Date().toISOString()
   },
 ];
-
 export const products: Product[] = [
   // Electronics
   {
@@ -321,7 +317,6 @@ export const products: Product[] = [
     vendor: vendors[0]
   },
 ];
-
 export const formatPrice = (price: number): string => {
   return new Intl.NumberFormat('en-RW', {
     style: 'currency',

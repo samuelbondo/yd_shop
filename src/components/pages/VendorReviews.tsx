@@ -5,7 +5,6 @@ import { supabase } from '../../lib/supabase';
 import { Star, MessageSquare, User, Calendar } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-
 interface Review {
   id: string;
   rating: number;
@@ -16,22 +15,18 @@ interface Review {
   users: { full_name: string };
   products: { name: string };
 }
-
 export default function VendorReviews() {
   const { user } = useAuth();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'approved' | 'pending'>('all');
-
   useEffect(() => {
     if (user?.id) {
       fetchVendorReviews();
     }
   }, [user, filter]);
-
   const fetchVendorReviews = async () => {
     if (!user?.id) return;
-    
     setLoading(true);
     try {
       // Get vendor profile first
@@ -40,7 +35,6 @@ export default function VendorReviews() {
         .select('id')
         .eq('user_id', user.id)
         .single();
-
       if (vendorProfile) {
         const { data, error } = await ReviewService.getVendorReviews(vendorProfile.id);
         if (!error) {
@@ -59,14 +53,11 @@ export default function VendorReviews() {
       setLoading(false);
     }
   };
-
   const averageRating = reviews.length > 0 
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length 
     : 0;
-
   const approvedCount = reviews.filter(r => r.is_approved).length;
   const pendingCount = reviews.filter(r => !r.is_approved).length;
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
@@ -74,7 +65,6 @@ export default function VendorReviews() {
       </div>
     );
   }
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -95,7 +85,6 @@ export default function VendorReviews() {
           ))}
         </div>
       </div>
-
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
@@ -126,7 +115,6 @@ export default function VendorReviews() {
           </CardContent>
         </Card>
       </div>
-
       {/* Reviews List */}
       {reviews.length > 0 ? (
         <div className="space-y-4">

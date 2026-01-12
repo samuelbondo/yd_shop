@@ -11,7 +11,6 @@ export interface User {
   created_at: string;
   updated_at: string;
 }
-
 // Location types
 export interface Location {
   id: string;
@@ -21,7 +20,6 @@ export interface Location {
   delivery_fee: number;
   is_active: boolean;
 }
-
 // Category types
 export interface Category {
   id: string;
@@ -34,7 +32,6 @@ export interface Category {
   is_active: boolean;
   sort_order: number;
 }
-
 // Vendor types
 export interface VendorProfile {
   id: string;
@@ -56,7 +53,6 @@ export interface VendorProfile {
   created_at: string;
   location?: Location;
 }
-
 // Rider types
 export interface RiderProfile {
   id: string;
@@ -75,7 +71,6 @@ export interface RiderProfile {
   created_at: string;
   location?: Location;
 }
-
 // Product types
 export interface Product {
   id: string;
@@ -111,7 +106,6 @@ export interface Product {
   vendor?: VendorProfile;
   location?: Location;
 }
-
 export interface ProductImage {
   id: string;
   product_id: string;
@@ -120,7 +114,6 @@ export interface ProductImage {
   is_primary: boolean;
   sort_order: number;
 }
-
 export interface ProductVariant {
   id: string;
   product_id: string;
@@ -132,7 +125,6 @@ export interface ProductVariant {
   image_url?: string;
   is_active: boolean;
 }
-
 // Cart types
 export interface Cart {
   id: string;
@@ -141,7 +133,6 @@ export interface Cart {
   created_at: string;
   items?: CartItem[];
 }
-
 export interface CartItem {
   id: string;
   cart_id: string;
@@ -151,7 +142,6 @@ export interface CartItem {
   product?: Product;
   variant?: ProductVariant;
 }
-
 // Order types
 export interface Order {
   id: string;
@@ -185,7 +175,6 @@ export interface Order {
   rider?: RiderProfile;
   location?: Location;
 }
-
 export interface OrderItem {
   id: string;
   order_id: string;
@@ -198,7 +187,6 @@ export interface OrderItem {
   total_price: number;
   product?: Product;
 }
-
 // Payment types
 export interface Payment {
   id: string;
@@ -216,7 +204,6 @@ export interface Payment {
   notes?: string;
   created_at: string;
 }
-
 // Delivery tracking types
 export interface DeliveryTracking {
   id: string;
@@ -233,7 +220,6 @@ export interface DeliveryTracking {
   delivered_at?: string;
   created_at: string;
 }
-
 // Review types
 export interface Review {
   id: string;
@@ -250,7 +236,6 @@ export interface Review {
   created_at: string;
   user?: User;
 }
-
 // Notification types
 export interface Notification {
   id: string;
@@ -262,7 +247,6 @@ export interface Notification {
   is_read: boolean;
   created_at: string;
 }
-
 // Earnings types
 export interface Earning {
   id: string;
@@ -276,7 +260,6 @@ export interface Earning {
   description?: string;
   created_at: string;
 }
-
 // Application types
 export interface VendorApplication {
   id: string;
@@ -300,7 +283,6 @@ export interface VendorApplication {
   created_at: string;
   location?: Location;
 }
-
 export interface RiderApplication {
   id: string;
   user_id: string;
@@ -322,7 +304,6 @@ export interface RiderApplication {
   created_at: string;
   location?: Location;
 }
-
 // System settings
 export interface SystemSettings {
   id: string;

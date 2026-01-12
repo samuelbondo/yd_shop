@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-
 interface OptimizedImageProps {
   src: string;
   webpSrc?: string;
@@ -11,7 +10,6 @@ interface OptimizedImageProps {
   onLoad?: () => void;
   onError?: () => void;
 }
-
 export const OptimizedImage: React.FC<OptimizedImageProps> = ({
   src,
   webpSrc,
@@ -39,8 +37,8 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
 
   // Intersection Observer for lazy loading
   useEffect(() => {
-    if (!lazy) return;
-
+    if (!lazy || !imgRef.current) return;
+    
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -51,10 +49,7 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
       { threshold: 0.1, rootMargin: '50px' }
     );
 
-    if (imgRef.current) {
-      observer.observe(imgRef.current);
-    }
-
+    observer.observe(imgRef.current);
     return () => observer.disconnect();
   }, [lazy]);
 
@@ -71,14 +66,12 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
 
       // Preload image
       const img = new Image();
-      
       img.onload = () => {
         setCurrentSrc(imageSrc);
         setIsLoaded(true);
         onLoad?.();
         URL.revokeObjectURL(img.src);
       };
-      
       img.onerror = () => {
         URL.revokeObjectURL(img.src);
         // Fallback to original if WebP fails
@@ -101,13 +94,11 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
           onError?.();
         }
       };
-      
       img.src = imageSrc;
     };
 
     loadImage();
   }, [isInView, src, webpSrc, placeholder, onLoad, onError]);
-
   return (
     <img
       ref={imgRef}
@@ -120,7 +111,6 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
     />
   );
 };
-
 // Picture element with WebP support
 export const ResponsiveImage: React.FC<{
   src: string;
@@ -140,25 +130,20 @@ export const ResponsiveImage: React.FC<{
     </picture>
   );
 };
-
 // Hook for progressive image loading
 export const useProgressiveImage = (src: string, webpSrc?: string) => {
   const [currentSrc, setCurrentSrc] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-
   useEffect(() => {
     setLoading(true);
     setError(false);
-
     // Check WebP support and choose appropriate source
     const canvas = document.createElement('canvas');
     canvas.width = 1;
     canvas.height = 1;
     const supportsWebP = canvas.toDataURL('image/webp').indexOf('data:image/webp') === 0;
-    
     const imageSrc = webpSrc && supportsWebP ? webpSrc : src;
-
     const img = new Image();
     img.onload = () => {
       setCurrentSrc(imageSrc);
@@ -184,6 +169,5 @@ export const useProgressiveImage = (src: string, webpSrc?: string) => {
     };
     img.src = imageSrc;
   }, [src, webpSrc]);
-
   return { src: currentSrc, loading, error };
 };

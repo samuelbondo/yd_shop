@@ -1,10 +1,8 @@
 import React from 'react';
-
 interface SimpleHomeProps {
   onViewProduct: (product: any) => void;
   onNavigate: (page: string) => void;
 }
-
 export default function SimpleHome({ onViewProduct, onNavigate }: SimpleHomeProps) {
   return (
     <div className="min-h-screen bg-gray-50">
@@ -25,7 +23,6 @@ export default function SimpleHome({ onViewProduct, onNavigate }: SimpleHomeProp
           </button>
         </div>
       </section>
-
       {/* Features */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4">
@@ -55,7 +52,6 @@ export default function SimpleHome({ onViewProduct, onNavigate }: SimpleHomeProp
           </div>
         </div>
       </section>
-
       {/* CTA */}
       <section className="py-16 bg-blue-600 text-white">
         <div className="max-w-7xl mx-auto px-4 text-center">

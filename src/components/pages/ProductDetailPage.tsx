@@ -9,14 +9,12 @@ import VendorPaymentInfo from '../ui/VendorPaymentInfo';
 import { DisplaySanitizer } from '../../lib/displaySanitizer';
 import ErrorBoundary from '../ErrorBoundary';
 import { ArrowLeft, Heart, ShoppingCart, Star, Truck, Shield, Clock, Minus, Plus, Share2, MapPin, Check, MessageSquare, User } from 'lucide-react';
-
 interface ProductDetailPageProps {
   product?: Product;
   productId?: string;
   onBack: () => void;
   onNavigate: (page: string) => void;
 }
-
 export default function ProductDetailPage({ product: initialProduct, productId, onBack, onNavigate }: ProductDetailPageProps) {
   const { addItem } = useCart();
   const { getProduct } = useProductCache();
@@ -36,15 +34,12 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
     totalReviews: 0,
     ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
   });
-
   // Fetch product if not provided
   useEffect(() => {
     const fetchProduct = async () => {
       if (!productId || product) return;
-
       setLoading(true);
       setError(null);
-
       try {
         // First check cache
         const cachedProduct = getProduct(productId);
@@ -53,11 +48,9 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
           setLoading(false);
           return;
         }
-
         // Fallback to network request with retry logic
         let attempts = 0;
         const maxAttempts = 3;
-
         while (attempts < maxAttempts) {
           try {
             const result = await ProductService.getProductById(productId);
@@ -84,10 +77,8 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
         setLoading(false);
       }
     };
-
     fetchProduct();
   }, [productId, product, getProduct]);
-
   // Early return for loading state
   if (loading) {
     return (
@@ -99,13 +90,13 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
       </div>
     );
   }
-
   // Early return for error state
   if (error || !product) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <p className="text-gray-600">{error || 'Product not found'}</p>
+          <p className="text-sm text-gray-500 mt-2">Product ID: {productId}</p>
           <button
             onClick={onBack}
             className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg"
@@ -116,27 +107,22 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
       </div>
     );
   }
-
   const currentPrice = selectedVariant?.price || product.price;
   const currentStock = selectedVariant?.stock_quantity || product.stock_quantity;
-
   const images = product?.product_images || product?.images || [];
   const safeSelectedIndex = selectedImage >= 0 && selectedImage < images.length ? selectedImage : 0;
-  const primaryImage = images.length > 0 ?
-    (images.find(img => img.is_primary) || images[safeSelectedIndex]) : null;
+  const primaryImage = images.length > 0 ? images[safeSelectedIndex] : null;
   const imageUrl = primaryImage?.image_url || '/placeholder.svg';
   const imageAlt = primaryImage?.alt_text || product?.name || 'Product image';
   const discount = product?.compare_price
     ? Math.round(((product.compare_price - product.price) / product.compare_price) * 100)
     : 0;
-
   useEffect(() => {
     if (product?.id) {
       fetchReviews();
       fetchVariants();
     }
   }, [product?.id]);
-
   const fetchVariants = async () => {
     if (!product?.id) return;
     try {
@@ -145,7 +131,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
         .select('*')
         .eq('product_id', product.id)
         .eq('is_active', true);
-      
       if (data) {
         setVariants(data);
         if (data.length > 0) setSelectedVariant(data[0]);
@@ -154,7 +139,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
       console.error('Error fetching variants:', error);
     }
   };
-
   const fetchReviews = async () => {
     if (!product?.id) return;
     setLoadingReviews(true);
@@ -163,11 +147,9 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
         ReviewService.getProductReviews(product.id),
         ReviewService.getProductRatingSummary(product.id)
       ]);
-      
       if (!reviewsResult.error) {
         setReviews(reviewsResult.data);
       }
-      
       if (!summaryResult.error) {
         setRatingSummary(summaryResult.data);
       }
@@ -177,7 +159,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
       setLoadingReviews(false);
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -185,20 +166,17 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   const handleAddToCart = () => {
     const selectedImageId = images.length > 0 ? images[safeSelectedIndex]?.id : null;
     addItem(product, quantity, selectedVariant || undefined, selectedImageId);
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
   };
-
   const handleBuyNow = () => {
     const selectedImageId = images.length > 0 ? images[safeSelectedIndex]?.id : null;
     addItem(product, quantity, selectedVariant || undefined, selectedImageId);
     onNavigate('cart');
   };
-
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-gray-50 py-8">
@@ -211,25 +189,25 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
             <ArrowLeft className="w-5 h-5" />
             Back to Products
           </button>
-
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
           <div className="grid lg:grid-cols-2 gap-8 p-6 lg:p-8">
             {/* Images */}
             <div>
-              <div className="relative aspect-square rounded-xl overflow-hidden bg-gray-100 mb-4">
+              <div className="relative aspect-square rounded-xl overflow-hidden bg-gray-100 mb-4 product-image-container">
                 <img 
                   src={imageUrl} 
                   alt={imageAlt}
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-cover sm:object-contain product-image"
+                  style={{ objectPosition: 'center' }}
                 />
                 {primaryImage?.alt_text && (
-                  <div className="absolute bottom-4 left-4 right-4 bg-black bg-opacity-75 text-white text-sm p-2 rounded">
-                    <div className="font-medium">{primaryImage.alt_text}</div>
+                  <div className="absolute bottom-4 left-4 right-4 bg-black bg-opacity-75 text-white text-sm p-2 rounded hidden sm:block">
+                    <div className="font-medium">{String(primaryImage.alt_text || '').replace(/[<>&"']/g, '').substring(0, 100)}</div>
                     {(primaryImage.brand || primaryImage.color || primaryImage.type) && (
                       <div className="flex gap-3 mt-1 text-xs opacity-90">
-                        {primaryImage.brand && <span>Brand: {primaryImage.brand}</span>}
-                        {primaryImage.color && <span>Color: {primaryImage.color}</span>}
-                        {primaryImage.type && <span>Type: {primaryImage.type}</span>}
+                        {primaryImage.brand && <span>Brand: {String(primaryImage.brand).replace(/[<>&"']/g, '').substring(0, 30)}</span>}
+                        {primaryImage.color && <span>Color: {String(primaryImage.color).replace(/[<>&"']/g, '').substring(0, 20)}</span>}
+                        {primaryImage.type && <span>Type: {String(primaryImage.type).replace(/[<>&"']/g, '').substring(0, 20)}</span>}
                       </div>
                     )}
                   </div>
@@ -248,15 +226,14 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''}`} />
                 </button>
               </div>
-              
               {/* Thumbnail gallery */}
               {images && images.length > 1 && (
-                <div className="flex gap-3 overflow-x-auto pb-2">
+                <div className="flex gap-2 sm:gap-3 overflow-x-auto pb-2 scrollbar-hide">
                   {images.map((img, i) => (
                     <div key={img.id || i} className="relative flex-shrink-0">
                       <button
                         onClick={() => setSelectedImage(i)}
-                        className={`w-20 h-20 rounded-lg overflow-hidden border-2 transition ${
+                        className={`w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border-2 transition ${
                           selectedImage === i ? 'border-blue-600' : 'border-transparent'
                         }`}
                       >
@@ -264,16 +241,17 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                           src={img.image_url || '/placeholder.svg'} 
                           alt={img.alt_text || `${product?.name} ${i + 1}`}
                           className="w-full h-full object-cover"
+                          style={{ objectPosition: 'center' }}
                         />
                       </button>
                       {(img.alt_text || img.brand || img.color || img.type) && (
-                        <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-75 text-white text-xs p-1 rounded-b">
-                          <div className="truncate">{img.alt_text}</div>
+                        <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-75 text-white text-xs p-1 rounded-b hidden sm:block">
+                          <div className="truncate">{String(img.alt_text || '').replace(/[<>&"']/g, '').substring(0, 50)}</div>
                           {(img.brand || img.color || img.type) && (
                             <div className="flex gap-1 text-xs opacity-75 truncate">
-                              {img.brand && <span>{img.brand}</span>}
-                              {img.color && <span>{img.color}</span>}
-                              {img.type && <span>{img.type}</span>}
+                              {img.brand && <span>{String(img.brand).replace(/[<>&"']/g, '').substring(0, 20)}</span>}
+                              {img.color && <span>{String(img.color).replace(/[<>&"']/g, '').substring(0, 15)}</span>}
+                              {img.type && <span>{String(img.type).replace(/[<>&"']/g, '').substring(0, 15)}</span>}
                             </div>
                           )}
                         </div>
@@ -283,19 +261,16 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                 </div>
               )}
             </div>
-
             {/* Details */}
             <div>
               {/* Category */}
               <p className="text-blue-600 font-medium text-sm mb-2">
-                {product?.category?.name || 'Uncategorized'}
+                {product?.category?.name || product?.category_name || 'Electronics'}
               </p>
-
               {/* Name */}
               <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-4">
                 {DisplaySanitizer.productName(product.name)}
               </h1>
-
               {/* Rating */}
               <div className="flex items-center gap-4 mb-4">
                 <div className="flex items-center gap-1">
@@ -312,7 +287,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                 <span className="text-gray-400">|</span>
                 <span className="text-gray-600">{product.views} views</span>
               </div>
-
               {/* Vendor */}
               {product.vendor && (
                 <div className="flex items-center gap-3 mb-6 p-3 bg-gray-50 rounded-lg">
@@ -330,7 +304,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   </div>
                 </div>
               )}
-
               {/* Variants */}
               {variants.length > 0 && (
                 <div className="mb-6">
@@ -371,7 +344,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   </div>
                 </div>
               )}
-
               {/* Price */}
               <div className="mb-6">
                 <div className="flex items-baseline gap-3">
@@ -390,7 +362,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   </p>
                 )}
               </div>
-
               {/* Stock status */}
               <div className="mb-6">
                 {product.stock_quantity > 0 ? (
@@ -405,7 +376,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   <span className="text-red-600 font-medium">Out of Stock</span>
                 )}
               </div>
-
               {/* Quantity selector */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
@@ -425,7 +395,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   </button>
                 </div>
               </div>
-
               {/* Action buttons */}
               <div className="flex gap-4 mb-8">
                 <button 
@@ -445,7 +414,7 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                 <button 
                   onClick={handleBuyNow}
                   disabled={product.stock_quantity === 0}
-                  className="flex-1 py-4 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+                  className="shop-now-btn flex-1 py-4 rounded-xl font-semibold transition disabled:bg-gray-300 disabled:cursor-not-allowed"
                 >
                   Buy Now
                 </button>
@@ -455,32 +424,31 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                   <Share2 className="w-5 h-5 text-gray-600" />
                 </button>
               </div>
-
               {/* Features */}
               <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-xl">
                 <div className="flex items-center gap-3">
-                  <Truck className="w-5 h-5 text-blue-600" />
+                  <Truck className="feature-icon w-5 h-5" />
                   <div>
                     <p className="text-sm font-medium text-gray-900">Fast Delivery</p>
                     <p className="text-xs text-gray-500">1-2 days in Nyanza</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Shield className="w-5 h-5 text-blue-600" />
+                  <Shield className="feature-icon w-5 h-5" />
                   <div>
                     <p className="text-sm font-medium text-gray-900">Secure Payment</p>
                     <p className="text-xs text-gray-500">MoMo & Airtel</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Clock className="w-5 h-5 text-blue-600" />
+                  <Clock className="feature-icon w-5 h-5" />
                   <div>
                     <p className="text-sm font-medium text-gray-900">24/7 Support</p>
                     <p className="text-xs text-gray-500">WhatsApp available</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <MapPin className="w-5 h-5 text-blue-600" />
+                  <MapPin className="feature-icon w-5 h-5" />
                   <div>
                     <p className="text-sm font-medium text-gray-900">Pickup Option</p>
                     <p className="text-xs text-gray-500">Save on delivery</p>
@@ -489,10 +457,8 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
               </div>
             </div>
           </div>
-
           {/* Vendor Payment Information */}
           <VendorPaymentInfo vendorId={product.vendor_id} productId={product.id} />
-
           {/* Description */}
           <div className="border-t p-6 lg:p-8">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Product Description</h2>
@@ -500,7 +466,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
               {DisplaySanitizer.description(product.description || 'No description available for this product.')}
             </p>
           </div>
-
           {/* Reviews Section */}
           <div className="border-t p-6 lg:p-8">
             <div className="flex items-center justify-between mb-6">
@@ -511,7 +476,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                 <span className="text-gray-500">({ratingSummary.totalReviews} reviews)</span>
               </div>
             </div>
-
             {loadingReviews ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
@@ -560,7 +524,6 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                     </div>
                   </div>
                 </div>
-
                 {/* Individual Reviews */}
                 <div className="space-y-4">
                   {reviews.slice(0, 5).map((review) => (
@@ -599,17 +562,14 @@ export default function ProductDetailPage({ product: initialProduct, productId, 
                           {new Date(review.created_at).toLocaleDateString()}
                         </span>
                       </div>
-                      
                       {review.title && (
                         <h4 className="font-semibold text-gray-900 mb-2">{DisplaySanitizer.reviewTitle(review.title)}</h4>
                       )}
-                      
                       {review.comment && (
                         <p className="text-gray-600 leading-relaxed">{DisplaySanitizer.reviewComment(review.comment)}</p>
                       )}
                     </div>
                   ))}
-                  
                   {reviews.length > 5 && (
                     <div className="text-center">
                       <button className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">

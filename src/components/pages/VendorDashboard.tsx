@@ -1,27 +1,49 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { notificationService } from '../../lib/notifications';
-import { Package, DollarSign, ShoppingCart, TrendingUp, Plus, Settings, Bell, BarChart3, Star, CreditCard, User } from 'lucide-react';
+import { VendorStatsService } from '../../lib/vendorStatsService';
+import { useSessionHealth } from '../../hooks/useSessionHealth';
+import { useSmartRefresh } from '../../hooks/useSmartRefresh';
+import { Package, DollarSign, ShoppingCart, TrendingUp, Settings, Bell, BarChart3, User } from 'lucide-react';
 import ProductManagement from './ProductManagement';
 import VendorOrderManagement from './VendorOrderManagement';
-import VendorReviews from './VendorReviews';
 import VendorProfile from './VendorProfile';
-import VendorAnalytics from './VendorAnalytics';
-import VendorPaymentSettings from './VendorPaymentSettings';
-import VendorCommissionView from './VendorCommissionView';
 import VendorPaymentHistory from './VendorPaymentHistory';
-
 interface VendorDashboardProps {
   onNavigate: (page: string) => void;
 }
-
 export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
   const { user, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [vendorStats, setVendorStats] = useState({
+    totalProducts: 0,
+    totalOrders: 0,
+    totalRevenue: 0,
+    pendingOrders: 0,
+    pendingApproval: 0,
+    monthlyGrowth: 0
+  });
+  const [statsLoading, setStatsLoading] = useState(true);
 
+  // Silent session health monitoring
+  useSessionHealth(() => {
+    // Silently refresh data when session becomes stale
+    if (user?.id) {
+      fetchVendorStats();
+      fetchNotifications();
+    }
+  });
+
+  // Smart background refresh
+  useSmartRefresh('vendor-dashboard', () => {
+    if (user?.id) {
+      fetchVendorStats();
+      fetchNotifications();
+    }
+  });
   // Show loading while auth is loading
   if (authLoading) {
     return (
@@ -33,10 +55,10 @@ export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
       </div>
     );
   }
-
   useEffect(() => {
     if (user?.id) {
       fetchNotifications();
+      fetchVendorStats();
       notificationService.subscribeToNotifications(user.id, (notification) => {
         setNotifications(prev => [notification.new, ...prev.slice(0, 9)]);
         setUnreadCount(prev => prev + 1);
@@ -48,21 +70,23 @@ export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
       }
     };
   }, [user]);
-
   const fetchNotifications = async () => {
     if (!user?.id) return;
     const count = await notificationService.getUnreadCount(user.id);
     setUnreadCount(count);
   };
 
-  // Mock vendor stats - in production, fetch from database
-  const vendorStats = {
-    totalProducts: 12,
-    totalOrders: 156,
-    totalRevenue: 2450000,
-    pendingOrders: 8,
-    pendingApproval: 3, // Products pending admin approval
-    monthlyGrowth: 15.5
+  const fetchVendorStats = async () => {
+    if (!user?.id) return;
+    setStatsLoading(true);
+    try {
+      const stats = await VendorStatsService.getVendorStats(user.id);
+      setVendorStats(stats);
+    } catch (error) {
+      console.error('Error fetching vendor stats:', error);
+    } finally {
+      setStatsLoading(false);
+    }
   };
 
   const formatPrice = (price: number) => {
@@ -72,34 +96,33 @@ export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+      {/* Header - Mobile Optimized */}
       <div className="bg-white border-b sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-100">
+            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+              <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-full overflow-hidden bg-gray-100 flex-shrink-0">
                 {user?.avatar_url ? (
                   <img src={user.avatar_url} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
-                  <User className="w-6 h-6 text-gray-400 m-auto mt-1.5" />
+                  <User className="w-4 h-4 sm:w-6 sm:h-6 text-gray-400 m-auto mt-1 sm:mt-1.5" />
                 )}
               </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">Vendor Dashboard</h1>
-                <p className="text-gray-500">Welcome back, {user?.full_name}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-2xl font-bold text-gray-900 truncate">Vendor Dashboard</h1>
+                <p className="text-xs sm:text-base text-gray-500 truncate">Welcome, {user?.full_name}</p>
               </div>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
               <button 
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-2 text-gray-600 hover:text-blue-600"
+                className="relative p-2 text-gray-600 hover:text-blue-600 touch-manipulation"
               >
-                <Bell className="w-6 h-6" />
+                <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -108,98 +131,82 @@ export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
           </div>
         </div>
       </div>
-
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Tabs */}
-        <div className="flex gap-4 mb-8 overflow-x-auto pb-2">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+        {/* Streamlined Essential Tabs Only */}
+        <div className="flex gap-2 sm:gap-4 mb-6 sm:mb-8 overflow-x-auto pb-2 scrollbar-hide">
           {[
             { id: 'overview', label: 'Overview', icon: BarChart3 },
             { id: 'products', label: 'Products', icon: Package },
             { id: 'orders', label: 'Orders', icon: ShoppingCart },
-            { id: 'analytics', label: 'Analytics', icon: TrendingUp },
-            { id: 'commission', label: 'Commission', icon: DollarSign },
-            { id: 'payment-history', label: 'Earnings', icon: TrendingUp },
-            { id: 'reviews', label: 'Reviews', icon: Star },
-            { id: 'payments', label: 'Payments', icon: CreditCard },
+            { id: 'earnings', label: 'Earnings', icon: DollarSign },
             { id: 'profile', label: 'Profile', icon: User },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium whitespace-nowrap transition ${
+              className={`flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg font-medium whitespace-nowrap transition touch-manipulation text-sm sm:text-base ${
                 activeTab === tab.id 
                   ? 'bg-blue-600 text-white' 
                   : 'bg-white text-gray-600 hover:bg-gray-100'
               }`}
             >
-              <tab.icon className="w-5 h-5" />
-              {tab.label}
+              <tab.icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+              <span>{tab.label}</span>
             </button>
           ))}
         </div>
-
         {activeTab === 'overview' && (
           <>
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-              <div className="bg-white rounded-xl p-6 border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <Package className="w-6 h-6 text-blue-600" />
+            {/* Essential Stats Only */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
+              <div className="bg-white rounded-xl p-3 sm:p-6 border">
+                <div className="flex items-center justify-between mb-2 sm:mb-4">
+                  <div className="w-8 h-8 sm:w-12 sm:h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <Package className="w-4 h-4 sm:w-6 sm:h-6 text-blue-600" />
                   </div>
-                  <span className="text-green-600 text-sm font-medium">+12%</span>
                 </div>
-                <p className="text-2xl font-bold text-gray-900">{vendorStats.totalProducts}</p>
-                <p className="text-gray-500 text-sm">Total Products</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {statsLoading ? '...' : vendorStats.totalProducts}
+                </p>
+                <p className="text-gray-500 text-xs sm:text-sm">Products</p>
               </div>
-              <div className="bg-white rounded-xl p-6 border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-                    <ShoppingCart className="w-6 h-6 text-green-600" />
+              <div className="bg-white rounded-xl p-3 sm:p-6 border">
+                <div className="flex items-center justify-between mb-2 sm:mb-4">
+                  <div className="w-8 h-8 sm:w-12 sm:h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                    <ShoppingCart className="w-4 h-4 sm:w-6 sm:h-6 text-green-600" />
                   </div>
-                  <span className="text-green-600 text-sm font-medium">+8%</span>
                 </div>
-                <p className="text-2xl font-bold text-gray-900">{vendorStats.totalOrders}</p>
-                <p className="text-gray-500 text-sm">Total Orders</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {statsLoading ? '...' : vendorStats.totalOrders}
+                </p>
+                <p className="text-gray-500 text-xs sm:text-sm">Orders</p>
               </div>
-              <div className="bg-white rounded-xl p-6 border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-purple-600" />
+              <div className="bg-white rounded-xl p-3 sm:p-6 border">
+                <div className="flex items-center justify-between mb-2 sm:mb-4">
+                  <div className="w-8 h-8 sm:w-12 sm:h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                    <DollarSign className="w-4 h-4 sm:w-6 sm:h-6 text-purple-600" />
                   </div>
-                  <span className="text-green-600 text-sm font-medium">+{vendorStats.monthlyGrowth}%</span>
                 </div>
-                <p className="text-2xl font-bold text-gray-900">{formatPrice(vendorStats.totalRevenue)}</p>
-                <p className="text-gray-500 text-sm">Total Revenue</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {statsLoading ? '...' : formatPrice(vendorStats.totalRevenue)}
+                </p>
+                <p className="text-gray-500 text-xs sm:text-sm">Revenue</p>
               </div>
-              <div className="bg-white rounded-xl p-6 border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-orange-600" />
+              <div className="bg-white rounded-xl p-3 sm:p-6 border">
+                <div className="flex items-center justify-between mb-2 sm:mb-4">
+                  <div className="w-8 h-8 sm:w-12 sm:h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-4 h-4 sm:w-6 sm:h-6 text-orange-600" />
                   </div>
-                  {vendorStats.pendingApproval > 0 && (
-                    <span className="text-orange-600 text-sm font-medium">Pending</span>
+                  {vendorStats.pendingOrders > 0 && (
+                    <span className="text-orange-600 text-xs sm:text-sm font-medium">New</span>
                   )}
                 </div>
-                <p className="text-2xl font-bold text-gray-900">{vendorStats.pendingOrders}</p>
-                <p className="text-gray-500 text-sm">Pending Orders</p>
-              </div>
-              
-              {/* New Approval Status Card */}
-              <div className="bg-white rounded-xl p-6 border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center">
-                    <Settings className="w-6 h-6 text-yellow-600" />
-                  </div>
-                  {vendorStats.pendingApproval > 0 && (
-                    <span className="text-yellow-600 text-sm font-medium">Review</span>
-                  )}
-                </div>
-                <p className="text-2xl font-bold text-gray-900">{vendorStats.pendingApproval}</p>
-                <p className="text-gray-500 text-sm">Awaiting Approval</p>
+                <p className="text-lg sm:text-2xl font-bold text-gray-900">
+                  {statsLoading ? '...' : vendorStats.pendingOrders}
+                </p>
+                <p className="text-gray-500 text-xs sm:text-sm">Pending</p>
               </div>
             </div>
-
             {vendorStats.pendingApproval > 0 && (
               <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
                 <div className="flex items-center gap-3">
@@ -213,80 +220,41 @@ export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
                 </div>
               </div>
             )}
-
-            <div className="bg-white rounded-xl border p-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-4">Quick Actions</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Simple Quick Actions */}
+            <div className="bg-white rounded-xl border p-4 sm:p-6">
+              <h2 className="text-base sm:text-lg font-bold text-gray-900 mb-3 sm:mb-4">Quick Actions</h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <button 
                   onClick={() => setActiveTab('products')}
-                  className="p-4 border rounded-lg hover:bg-gray-50 text-left"
+                  className="p-3 sm:p-4 border rounded-lg hover:bg-gray-50 text-left touch-manipulation"
                 >
-                  <Package className="w-8 h-8 text-blue-600 mb-2" />
-                  <h3 className="font-medium">Manage Products</h3>
-                  <p className="text-sm text-gray-500">Add, edit, or remove products</p>
+                  <Package className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 mb-2" />
+                  <h3 className="font-medium text-sm sm:text-base">Manage Products</h3>
                 </button>
                 <button 
                   onClick={() => setActiveTab('orders')}
-                  className="p-4 border rounded-lg hover:bg-gray-50 text-left"
+                  className="p-3 sm:p-4 border rounded-lg hover:bg-gray-50 text-left touch-manipulation"
                 >
-                  <ShoppingCart className="w-8 h-8 text-green-600 mb-2" />
-                  <h3 className="font-medium">View Orders</h3>
-                  <p className="text-sm text-gray-500">Process and track orders</p>
-                </button>
-                <button 
-                  onClick={() => setActiveTab('analytics')}
-                  className="p-4 border rounded-lg hover:bg-gray-50 text-left"
-                >
-                  <TrendingUp className="w-8 h-8 text-purple-600 mb-2" />
-                  <h3 className="font-medium">Sales Analytics</h3>
-                  <p className="text-sm text-gray-500">View performance insights</p>
-                </button>
-                <button 
-                  onClick={() => setActiveTab('payments')}
-                  className="p-4 border rounded-lg hover:bg-gray-50 text-left"
-                >
-                  <CreditCard className="w-8 h-8 text-orange-600 mb-2" />
-                  <h3 className="font-medium">Payment Settings</h3>
-                  <p className="text-sm text-gray-500">Configure MoMo payments</p>
+                  <ShoppingCart className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 mb-2" />
+                  <h3 className="font-medium text-sm sm:text-base">View Orders</h3>
                 </button>
               </div>
             </div>
           </>
         )}
-
         {activeTab === 'products' && (
           <ProductManagement onNavigate={onNavigate} />
         )}
-
         {activeTab === 'orders' && (
           <VendorOrderManagement onNavigate={onNavigate} />
         )}
-
-        {activeTab === 'commission' && (
-          <VendorCommissionView />
-        )}
-
-        {activeTab === 'payment-history' && (
+        {activeTab === 'earnings' && (
           <VendorPaymentHistory />
         )}
-
-        {activeTab === 'analytics' && (
-          <VendorAnalytics />
-        )}
-
-        {activeTab === 'reviews' && (
-          <VendorReviews />
-        )}
-
-        {activeTab === 'payments' && (
-          <VendorPaymentSettings />
-        )}
-
         {activeTab === 'profile' && (
           <VendorProfile />
         )}
       </div>
-      
       {/* Notifications Panel */}
       {showNotifications && (
         <NotificationPanel 
@@ -303,7 +271,6 @@ export default function VendorDashboard({ onNavigate }: VendorDashboardProps) {
     </div>
   );
 }
-
 function NotificationPanel({ notifications, onClose, onMarkAllRead }: any) {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -325,7 +292,6 @@ function NotificationPanel({ notifications, onClose, onMarkAllRead }: any) {
             </button>
           </div>
         </div>
-        
         {notifications.length > 0 ? (
           <div className="space-y-3">
             {notifications.map((notification: any) => (

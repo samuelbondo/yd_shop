@@ -4,7 +4,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { notificationService } from '../../lib/notifications';
 import { sanitize } from '../../lib/sanitize';
 import { CheckCircle, XCircle, Eye, Clock, Store } from 'lucide-react';
-
 interface VendorApplication {
   id: string;
   user_id: string;
@@ -26,24 +25,20 @@ interface VendorApplication {
     sector: string;
   };
 }
-
 interface VendorApplicationManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function VendorApplicationManagement({ onNavigate }: VendorApplicationManagementProps) {
   const { user } = useAuth();
   const [applications, setApplications] = useState<VendorApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplication, setSelectedApplication] = useState<VendorApplication | null>(null);
   const [reviewNotes, setReviewNotes] = useState('');
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchApplications();
     }
   }, [user]);
-
   const fetchApplications = async () => {
     const { data } = await supabase
       .from('vendor_applications')
@@ -55,126 +50,69 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
         )
       `)
       .order('created_at', { ascending: false });
-    
     setApplications(data || []);
     setLoading(false);
   };
-
   const reviewApplication = async (applicationId: string, status: 'approved' | 'rejected' | 'pending') => {
     if (!applicationId?.trim()) {
       alert('Invalid application ID');
       return;
     }
-    
     try {
       const application = applications.find(app => app.id === applicationId);
       if (!application) {
         alert('Application not found');
         return;
       }
-
       // Validate review notes for rejection
       if (status === 'rejected' && !reviewNotes?.trim()) {
         alert('Please provide a rejection reason');
         return;
       }
-
-      // Update application status in database
-      const { error: updateError } = await supabase
-        .from('vendor_applications')
-        .update({
-          status,
-          reviewed_by: status === 'pending' ? null : user?.id,
-          reviewed_at: status === 'pending' ? null : new Date().toISOString(),
-          rejection_reason: status === 'rejected' ? reviewNotes.trim() : null,
-          notes: reviewNotes?.trim() || null
-        })
-        .eq('id', applicationId);
-        
-      if (updateError) {
-        console.error('Error updating application:', sanitize.log(updateError?.message || 'Unknown error'));
-        alert('Error updating application status');
-        return;
-      }
-
       // Handle approval process
       if (status === 'approved') {
-        // Validate email
-        if (!application.email?.trim()) {
-          alert('Application missing email address');
+        // Use RPC function for approval
+        const { error: rpcError } = await supabase.rpc('approve_vendor_application', {
+          app_id: applicationId
+        });
+        
+        if (rpcError) {
+          console.error('Error approving application:', rpcError);
+          alert('Error approving application');
           return;
         }
         
-        // Check if valid token already exists
-        const { data: existingToken } = await supabase
-          .from('account_creation_tokens')
-          .select('token')
-          .eq('application_id', applicationId)
-          .eq('used', false)
-          .gt('expires_at', new Date().toISOString())
-          .single();
-
-        let token;
-        if (existingToken) {
-          // Use existing valid token
-          token = existingToken.token;
-        } else {
-          // Create new token with better randomness
-          token = crypto.getRandomValues(new Uint32Array(4)).join('');
-          const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+        alert('Vendor application approved successfully!');
+      } else {
+        // For rejection and pending, still use direct update
+        const { error: updateError } = await supabase
+          .from('vendor_applications')
+          .update({
+            status,
+            reviewed_by: status === 'pending' ? null : user?.id,
+            reviewed_at: status === 'pending' ? null : new Date().toISOString(),
+            rejection_reason: status === 'rejected' ? reviewNotes.trim() : null,
+            notes: reviewNotes?.trim() || null
+          })
+          .eq('id', applicationId);
           
-          const { error: tokenError } = await supabase.from('account_creation_tokens').insert({
-            email: application.email.trim().toLowerCase(),
-            token,
-            expires_at: expiresAt.toISOString(),
-            application_id: applicationId,
-            application_type: 'vendor'
-          });
-          
-          if (tokenError) {
-            console.error('Error creating token:', tokenError);
-            alert('Error creating account token');
-            return;
-          }
-        }
-        
-        // Show account creation link
-        const baseUrl = process.env.NODE_ENV === 'production' 
-          ? window.location.origin 
-          : window.location.origin;
-        const creationLink = `${baseUrl}/create-account?token=${token}`;
-        alert(`Application approved! Send this account creation link to the vendor:\n\n${creationLink}`);
-        
-        // Send notification if user_id exists
-        if (application.user_id) {
-          try {
-            await notificationService.notifyVendorApplication(applicationId, 'approved', application.user_id);
-          } catch (notifError) {
-            console.error('Error sending notification:', notifError);
-            // Don't fail the whole process for notification errors
-          }
-        }
-      } else if (status === 'rejected') {
-        // Send rejection notification if user_id exists
-        if (application.user_id) {
-          try {
-            await notificationService.notifyVendorApplication(applicationId, 'rejected', application.user_id);
-          } catch (notifError) {
-            console.error('Error sending notification:', notifError);
-            // Don't fail the whole process for notification errors
-          }
+        if (updateError) {
+          console.error('Error updating application:', updateError);
+          alert('Error updating application status');
+          return;
         }
       }
-
       await fetchApplications();
       setSelectedApplication(null);
       setReviewNotes('');
     } catch (error) {
-      console.error('Error reviewing application:', sanitize.log(error?.message || 'Unknown error'));
+      const errorMsg = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      console.error('Error reviewing application:', sanitize.log(errorMsg));
       alert('Error updating application status. Please try again.');
     }
   };
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending': return 'text-yellow-600 bg-yellow-50';
@@ -183,7 +121,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
       default: return 'text-gray-600 bg-gray-50';
     }
   };
-
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending': return <Clock className="w-4 h-4" />;
@@ -192,19 +129,15 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
       default: return <Clock className="w-4 h-4" />;
     }
   };
-
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin only.</div>;
   }
-
   if (loading) {
     return <div className="p-6">Loading applications...</div>;
   }
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Vendor Applications</h1>
-
       <div className="grid gap-4">
         {applications.map(application => (
           <div key={application.id} className="border rounded-lg p-4">
@@ -217,7 +150,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                 <p className="text-gray-600">Type: {application.business_type}</p>
                 <p className="text-gray-600">Location: {application.location?.district}, {application.location?.sector}</p>
               </div>
-              
               <div className="text-right">
                 <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(application.status)}`}>
                   {getStatusIcon(application.status)}
@@ -228,7 +160,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                 </p>
               </div>
             </div>
-
             <div className="flex gap-2">
               <button
                 onClick={() => setSelectedApplication(application)}
@@ -237,7 +168,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                 <Eye className="w-4 h-4" />
                 View Details
               </button>
-              
               {application.status === 'pending' && (
                 <>
                   <button
@@ -247,7 +177,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                     <CheckCircle className="w-4 h-4" />
                     Approve
                   </button>
-                  
                   <button
                     onClick={() => {
                       setSelectedApplication(application);
@@ -260,7 +189,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   </button>
                 </>
               )}
-              
               {application.status !== 'pending' && (
                 <button
                   onClick={() => reviewApplication(application.id, 'pending')}
@@ -273,7 +201,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
           </div>
         ))}
       </div>
-
       {selectedApplication && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -283,7 +210,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                 ×
               </button>
             </div>
-
             <div className="space-y-4">
               <div>
                 <h3 className="font-semibold">Applicant Information</h3>
@@ -291,7 +217,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                 <p>Email: {selectedApplication.email}</p>
                 <p>Phone: {selectedApplication.phone}</p>
               </div>
-
               <div>
                 <h3 className="font-semibold">Business Information</h3>
                 <p>Name: {selectedApplication.business_name}</p>
@@ -299,13 +224,11 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                 <p>Description: {selectedApplication.business_description}</p>
                 <p>Address: {selectedApplication.address}</p>
               </div>
-
               <div>
                 <h3 className="font-semibold">Payment Information</h3>
                 <p>MoMo Number: {selectedApplication.momo_number}</p>
                 <p>MoMo Name: {selectedApplication.momo_name}</p>
               </div>
-
               {selectedApplication.id_card_url && (
                 <div>
                   <h3 className="font-semibold mb-2">ID Document</h3>
@@ -318,7 +241,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   <p className="text-xs text-gray-500 mt-1">Click to view full size</p>
                 </div>
               )}
-
               {selectedApplication.business_license_url && (
                 <div>
                   <h3 className="font-semibold mb-2">Business License</h3>
@@ -331,7 +253,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   <p className="text-xs text-gray-500 mt-1">Click to view full size</p>
                 </div>
               )}
-
               <div>
                 <label className="block text-sm font-medium mb-1">Review Notes</label>
                 <textarea
@@ -341,7 +262,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   placeholder="Add notes about this review..."
                 />
               </div>
-
               {selectedApplication.status === 'pending' && (
                 <div className="flex gap-2 pt-4">
                   <button
@@ -350,7 +270,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   >
                     Approve Application
                   </button>
-                  
                   <button
                     onClick={() => reviewApplication(selectedApplication.id, 'rejected')}
                     className="px-6 py-2 bg-red-600 text-white rounded hover:bg-red-700"
@@ -359,7 +278,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   </button>
                 </div>
               )}
-              
               {selectedApplication.status !== 'pending' && (
                 <div className="flex gap-2 pt-4">
                   <button
@@ -368,7 +286,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                   >
                     Reset to Pending
                   </button>
-                  
                   {selectedApplication.status === 'rejected' && (
                     <button
                       onClick={() => reviewApplication(selectedApplication.id, 'approved')}
@@ -377,7 +294,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
                       Approve Now
                     </button>
                   )}
-                  
                   {selectedApplication.status === 'approved' && (
                     <button
                       onClick={() => reviewApplication(selectedApplication.id, 'rejected')}
@@ -392,7 +308,6 @@ export default function VendorApplicationManagement({ onNavigate }: VendorApplic
           </div>
         </div>
       )}
-
       {applications.length === 0 && (
         <div className="text-center py-12">
           <Store className="w-16 h-16 text-gray-300 mx-auto mb-4" />

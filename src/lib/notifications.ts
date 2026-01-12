@@ -1,7 +1,6 @@
 // Real-time notifications system
 import { supabase } from './supabase';
 import { User } from '../types';
-
 export interface NotificationData {
   type: 'order' | 'payment' | 'delivery' | 'system' | 'promotion';
   title: string;
@@ -9,18 +8,15 @@ export interface NotificationData {
   data?: Record<string, any>;
   userId: string;
 }
-
 export class NotificationService {
   private static instance: NotificationService;
   private subscriptions: Map<string, any> = new Map();
-
   static getInstance(): NotificationService {
     if (!NotificationService.instance) {
       NotificationService.instance = new NotificationService();
     }
     return NotificationService.instance;
   }
-
   async sendNotification(data: {
     user_id: string;
     title: string;
@@ -38,13 +34,11 @@ export class NotificationService {
           is_read: false,
           created_at: new Date().toISOString()
         });
-
       if (error) throw error;
     } catch (error) {
       console.error('Failed to send notification:', error);
     }
   }
-
   // Send bulk notifications
   async sendBulkNotifications(notifications: NotificationData[]): Promise<void> {
     try {
@@ -58,13 +52,11 @@ export class NotificationService {
           data: n.data || {},
           is_read: false
         })));
-
       if (error) throw error;
     } catch (error) {
       console.error('Failed to send bulk notifications:', error);
     }
   }
-
   // Subscribe to real-time notifications for a user
   subscribeToNotifications(userId: string, callback: (notification: any) => void): void {
     const subscription = supabase
@@ -76,10 +68,8 @@ export class NotificationService {
         filter: `user_id=eq.${userId}`
       }, callback)
       .subscribe();
-
     this.subscriptions.set(userId, subscription);
   }
-
   // Unsubscribe from notifications
   unsubscribeFromNotifications(userId: string): void {
     const subscription = this.subscriptions.get(userId);
@@ -88,7 +78,6 @@ export class NotificationService {
       this.subscriptions.delete(userId);
     }
   }
-
   // Mark notification as read
   async markAsRead(notificationId: string): Promise<void> {
     try {
@@ -100,7 +89,6 @@ export class NotificationService {
       console.error('Failed to mark notification as read:', error);
     }
   }
-
   // Mark all notifications as read for user
   async markAllAsRead(userId: string): Promise<void> {
     try {
@@ -113,7 +101,6 @@ export class NotificationService {
       console.error('Failed to mark all notifications as read:', error);
     }
   }
-
   // Get unread count for user
   async getUnreadCount(userId: string): Promise<number> {
     try {
@@ -122,14 +109,12 @@ export class NotificationService {
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userId)
         .eq('is_read', false);
-
       return count || 0;
     } catch (error) {
       console.error('Failed to get unread count:', error);
       return 0;
     }
   }
-
   // Order-specific notifications
   async notifyOrderStatusChange(orderId: string, status: string, userId: string): Promise<void> {
     const statusMessages = {
@@ -140,7 +125,6 @@ export class NotificationService {
       delivered: 'Your order has been delivered successfully',
       cancelled: 'Your order has been cancelled'
     };
-
     await this.sendNotification({
       type: 'order',
       title: 'Order Status Update',
@@ -149,13 +133,11 @@ export class NotificationService {
       userId
     });
   }
-
   // Payment-specific notifications
   async notifyPaymentVerification(orderId: string, status: 'verified' | 'rejected', userId: string): Promise<void> {
     const message = status === 'verified' 
       ? 'Your payment has been verified and your order is confirmed'
       : 'Your payment was rejected. Please upload a new payment proof';
-
     await this.sendNotification({
       type: 'payment',
       title: 'Payment Update',
@@ -164,13 +146,11 @@ export class NotificationService {
       userId
     });
   }
-
   // Vendor application notifications
   async notifyVendorApplication(applicationId: string, status: 'approved' | 'rejected', userId: string): Promise<void> {
     const message = status === 'approved'
       ? 'Congratulations! Your vendor application has been approved'
       : 'Your vendor application has been rejected. Please check the details and reapply';
-
     await this.sendNotification({
       type: 'system',
       title: 'Vendor Application Update',
@@ -179,13 +159,11 @@ export class NotificationService {
       userId
     });
   }
-
   // Rider application notifications
   async notifyRiderApplication(applicationId: string, status: 'approved' | 'rejected', userId: string): Promise<void> {
     const message = status === 'approved'
       ? 'Congratulations! Your rider application has been approved'
       : 'Your rider application has been rejected. Please check the details and reapply';
-
     await this.sendNotification({
       type: 'system',
       title: 'Rider Application Update',
@@ -194,12 +172,10 @@ export class NotificationService {
       userId
     });
   }
-
   // System-wide notifications
   async sendSystemNotification(title: string, message: string, userRole?: string): Promise<void> {
     try {
       let query = supabase.from('users').select('id');
-      
       if (userRole && userRole !== 'all') {
         // Map frontend role names to database role names
         const roleMapping: { [key: string]: string } = {
@@ -208,13 +184,10 @@ export class NotificationService {
           'customer': 'customer',
           'admin': 'admin'
         };
-        
         const dbRole = roleMapping[userRole] || userRole;
         query = query.eq('role', dbRole);
       }
-
       const { data: users } = await query;
-      
       if (users) {
         const notifications = users.map(user => ({
           type: 'system' as const,
@@ -222,7 +195,6 @@ export class NotificationService {
           message,
           userId: user.id
         }));
-
         await this.sendBulkNotifications(notifications);
       }
     } catch (error) {
@@ -230,5 +202,4 @@ export class NotificationService {
     }
   }
 }
-
 export const notificationService = NotificationService.getInstance();

@@ -1,10 +1,8 @@
 import React from 'react';
 import { MapPin, Phone, Mail, MessageCircle } from 'lucide-react';
-
 interface FooterProps {
   onNavigate: (page: string) => void;
 }
-
 export default function Footer({ onNavigate }: FooterProps) {
   return (
     <footer className="bg-gray-900 text-white">
@@ -27,7 +25,6 @@ export default function Footer({ onNavigate }: FooterProps) {
               Connecting people across Rwanda with affordable products and reliable delivery services. Shop electronics, fashion, groceries, and more from trusted local vendors.
             </p>
           </div>
-
           {/* Quick Links */}
           <div>
             <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
@@ -66,7 +63,6 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
             </ul>
           </div>
-
           {/* Customer Service */}
           <div>
             <h4 className="text-lg font-semibold mb-4">Customer Service</h4>
@@ -113,7 +109,6 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
             </ul>
           </div>
-
           {/* Contact Us */}
           <div>
             <h4 className="text-lg font-semibold mb-4">Contact Us</h4>
@@ -151,11 +146,10 @@ export default function Footer({ onNavigate }: FooterProps) {
             </div>
           </div>
         </div>
-
         {/* Bottom Bar */}
         <div className="border-t border-gray-800 mt-8 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-gray-400 text-sm text-center sm:text-left">
-            © 2024 YD Shop. All rights reserved.
+            © {new Date().getFullYear()} YD Shop. All rights reserved.
           </p>
           <div className="flex flex-wrap gap-4 sm:gap-6 justify-center sm:justify-end">
             <button className="text-gray-400 hover:text-white text-sm transition">

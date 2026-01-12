@@ -1,9 +1,10 @@
 // Production-safe logger - no console output in production
-const isDev = process.env.NODE_ENV === 'development';
+const isDev = import.meta.env.DEV;
 
 export const logger = {
   log: (...args: any[]) => isDev && console.log(...args),
-  error: (...args: any[]) => isDev && console.error(...args),
-  warn: (...args: any[]) => isDev && console.warn(...args),
-  info: (...args: any[]) => isDev && console.info(...args)
+  warn: (...args: any[]) => console.warn(...args),
+  error: (...args: any[]) => console.error(...args),
+  info: (...args: any[]) => isDev && console.info(...args),
+  debug: (...args: any[]) => isDev && console.debug(...args)
 };

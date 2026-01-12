@@ -1,5 +1,4 @@
 import React from 'react';
-
 export default function MinimalHomePage() {
   return (
     <div className="min-h-screen bg-gray-50">
@@ -23,7 +22,6 @@ export default function MinimalHomePage() {
           </div>
         </div>
       </header>
-
       {/* Hero Banner */}
       <section className="bg-gradient-to-r from-blue-600 to-green-600 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 text-center">
@@ -34,7 +32,6 @@ export default function MinimalHomePage() {
           </button>
         </div>
       </section>
-
       {/* Features */}
       <section className="py-12 bg-white">
         <div className="max-w-7xl mx-auto px-4">
@@ -70,7 +67,6 @@ export default function MinimalHomePage() {
           </div>
         </div>
       </section>
-
       {/* Categories */}
       <section className="py-12">
         <div className="max-w-7xl mx-auto px-4">
@@ -85,7 +81,6 @@ export default function MinimalHomePage() {
           </div>
         </div>
       </section>
-
       {/* Products */}
       <section className="py-12 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4">
@@ -106,7 +101,6 @@ export default function MinimalHomePage() {
           </div>
         </div>
       </section>
-
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 text-center">

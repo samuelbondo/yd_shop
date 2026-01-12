@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { Truck, DollarSign, TrendingUp, Clock, CheckCircle, Calendar } from 'lucide-react';
-
 export default function RiderPaymentHistory() {
   const { user } = useAuth();
   const [deliveries, setDeliveries] = useState<any[]>([]);
@@ -15,13 +14,11 @@ export default function RiderPaymentHistory() {
   });
   const [loading, setLoading] = useState(true);
   const [dateFilter, setDateFilter] = useState('all');
-
   useEffect(() => {
     if (user?.id) {
       fetchDeliveryData();
     }
   }, [user, dateFilter]);
-
   const fetchDeliveryData = async () => {
     try {
       // Get rider profile
@@ -30,9 +27,7 @@ export default function RiderPaymentHistory() {
         .select('id')
         .eq('user_id', user?.id)
         .single();
-
       if (!riderProfile) return;
-
       let query = supabase
         .from('orders')
         .select(`
@@ -43,12 +38,10 @@ export default function RiderPaymentHistory() {
         .eq('rider_id', riderProfile.id)
         .eq('status', 'delivered')
         .order('updated_at', { ascending: false });
-
       // Apply date filter
       if (dateFilter !== 'all') {
         const now = new Date();
         let startDate = new Date();
-        
         switch (dateFilter) {
           case 'today':
             startDate.setHours(0, 0, 0, 0);
@@ -60,25 +53,19 @@ export default function RiderPaymentHistory() {
             startDate.setMonth(now.getMonth() - 1);
             break;
         }
-        
         query = query.gte('updated_at', startDate.toISOString());
       }
-
       const { data: deliveriesData } = await query;
       setDeliveries(deliveriesData || []);
-
       // Calculate stats
       const totalEarnings = deliveriesData?.reduce((sum, d) => sum + (d.delivery_fee || 0), 0) || 0;
       const totalDeliveries = deliveriesData?.length || 0;
-      
       const thisMonth = new Date();
       thisMonth.setDate(1);
       const thisMonthData = deliveriesData?.filter(d => new Date(d.updated_at) >= thisMonth) || [];
       const thisMonthEarnings = thisMonthData.reduce((sum, d) => sum + (d.delivery_fee || 0), 0);
       const thisMonthDeliveries = thisMonthData.length;
-      
       const averagePerDelivery = totalDeliveries > 0 ? totalEarnings / totalDeliveries : 0;
-
       setStats({
         totalEarnings,
         totalDeliveries,
@@ -92,7 +79,6 @@ export default function RiderPaymentHistory() {
       setLoading(false);
     }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -100,9 +86,7 @@ export default function RiderPaymentHistory() {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (loading) return <div className="p-6">Loading delivery history...</div>;
-
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -118,7 +102,6 @@ export default function RiderPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -130,7 +113,6 @@ export default function RiderPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -142,7 +124,6 @@ export default function RiderPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
@@ -154,7 +135,6 @@ export default function RiderPaymentHistory() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-xl p-4 border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
@@ -167,7 +147,6 @@ export default function RiderPaymentHistory() {
           </div>
         </div>
       </div>
-
       {/* Filter and Delivery History */}
       <div className="bg-white rounded-xl border">
         <div className="p-4 border-b flex justify-between items-center">

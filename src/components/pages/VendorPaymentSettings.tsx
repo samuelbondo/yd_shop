@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { CreditCard, Smartphone, Save, Eye, EyeOff, CheckCircle, AlertCircle, Settings } from 'lucide-react';
-
 interface PaymentSettings {
   mtn_momo_number: string;
   mtn_momo_name: string;
@@ -14,12 +13,10 @@ interface PaymentSettings {
   minimum_order_amount: number;
   payment_instructions: string;
 }
-
 export default function VendorPaymentSettings() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showNumbers, setShowNumbers] = useState(false);
   const [testingPayment, setTestingPayment] = useState(false);
   const [settings, setSettings] = useState<PaymentSettings>({
     mtn_momo_number: '',
@@ -32,14 +29,11 @@ export default function VendorPaymentSettings() {
     minimum_order_amount: 1000,
     payment_instructions: ''
   });
-
   useEffect(() => {
     fetchPaymentSettings();
   }, [user]);
-
   const fetchPaymentSettings = async () => {
     if (!user?.id) return;
-
     setLoading(true);
     try {
       const { data: vendorData, error } = await supabase
@@ -47,11 +41,9 @@ export default function VendorPaymentSettings() {
         .select('*')
         .eq('user_id', user.id)
         .single();
-
       if (error) {
         console.error('Error fetching vendor data:', error);
       }
-
       if (vendorData) {
         setSettings({
           mtn_momo_number: vendorData.momo_number || '',
@@ -71,7 +63,6 @@ export default function VendorPaymentSettings() {
       setLoading(false);
     }
   };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     setSettings(prev => ({
@@ -79,11 +70,9 @@ export default function VendorPaymentSettings() {
       [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
     }));
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-
     setSaving(true);
     try {
       const { error } = await supabase
@@ -101,7 +90,6 @@ export default function VendorPaymentSettings() {
           updated_at: new Date().toISOString()
         })
         .eq('user_id', user.id);
-
       if (error) throw error;
       alert('Payment settings updated successfully!');
     } catch (error) {
@@ -111,7 +99,6 @@ export default function VendorPaymentSettings() {
       setSaving(false);
     }
   };
-
   const testPaymentConnection = async (provider: 'mtn' | 'airtel') => {
     setTestingPayment(true);
     try {
@@ -124,24 +111,24 @@ export default function VendorPaymentSettings() {
       setTestingPayment(false);
     }
   };
-
   const formatPhoneNumber = (number: string) => {
     if (!number) return '';
     return number.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
   };
-
   const validatePhoneNumber = (number: string, provider: 'mtn' | 'airtel') => {
     if (!number) return true;
-    const mtnPattern = /^078\d{7}$/;
-    const airtelPattern = /^073\d{7}$/;
+    // Remove spaces and formatting
+    const cleanNumber = number.replace(/\s/g, '');
     
+    // More flexible validation for Rwanda
     if (provider === 'mtn') {
-      return mtnPattern.test(number.replace(/\s/g, ''));
+      // MTN: 078, 079, and other MTN prefixes, plus MoMo codes
+      return /^(078|079)\d{7}$/.test(cleanNumber) || /^\d{4,10}$/.test(cleanNumber);
     } else {
-      return airtelPattern.test(number.replace(/\s/g, ''));
+      // Airtel: 073, 072, and other Airtel prefixes, plus MoMo codes  
+      return /^(073|072)\d{7}$/.test(cleanNumber) || /^\d{4,10}$/.test(cleanNumber);
     }
   };
-
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center">
@@ -149,7 +136,6 @@ export default function VendorPaymentSettings() {
       </div>
     );
   }
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="bg-white rounded-xl border shadow-sm">
@@ -161,7 +147,6 @@ export default function VendorPaymentSettings() {
           </h2>
           <p className="text-gray-600 mt-1">Configure your mobile money payment details</p>
         </div>
-
         <form onSubmit={handleSubmit} className="p-6 space-y-8">
           {/* MTN MoMo Settings */}
           <div className="bg-orange-50 rounded-lg p-6 border border-orange-200">
@@ -174,7 +159,6 @@ export default function VendorPaymentSettings() {
                 <p className="text-sm text-gray-600">Configure your MTN MoMo account</p>
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -182,7 +166,7 @@ export default function VendorPaymentSettings() {
                 </label>
                 <div className="relative">
                   <input
-                    type={showNumbers ? 'text' : 'password'}
+                    type="text"
                     name="mtn_momo_number"
                     value={settings.mtn_momo_number}
                     onChange={handleInputChange}
@@ -191,21 +175,13 @@ export default function VendorPaymentSettings() {
                         ? 'border-red-300 bg-red-50'
                         : 'border-gray-300'
                     }`}
-                    placeholder="078XXXXXXX"
+                    placeholder="078XXXXXXX or 079XXXXXXX or MoMo Code"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowNumbers(!showNumbers)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showNumbers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
                 </div>
                 {settings.mtn_momo_number && !validatePhoneNumber(settings.mtn_momo_number, 'mtn') && (
-                  <p className="text-red-600 text-xs mt-1">Please enter a valid MTN number (078XXXXXXX)</p>
+                  <p className="text-red-600 text-xs mt-1">Please enter a valid MTN number (078/079XXXXXXX) or MoMo code</p>
                 )}
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Account Holder Name *
@@ -220,7 +196,6 @@ export default function VendorPaymentSettings() {
                 />
               </div>
             </div>
-
             {settings.mtn_momo_number && settings.mtn_momo_name && (
               <div className="mt-4">
                 <button
@@ -244,7 +219,6 @@ export default function VendorPaymentSettings() {
               </div>
             )}
           </div>
-
           {/* Airtel Money Settings */}
           <div className="bg-red-50 rounded-lg p-6 border border-red-200">
             <div className="flex items-center gap-3 mb-4">
@@ -256,7 +230,6 @@ export default function VendorPaymentSettings() {
                 <p className="text-sm text-gray-600">Configure your Airtel Money account</p>
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -264,7 +237,7 @@ export default function VendorPaymentSettings() {
                 </label>
                 <div className="relative">
                   <input
-                    type={showNumbers ? 'text' : 'password'}
+                    type="text"
                     name="airtel_number"
                     value={settings.airtel_number}
                     onChange={handleInputChange}
@@ -273,14 +246,13 @@ export default function VendorPaymentSettings() {
                         ? 'border-red-300 bg-red-50'
                         : 'border-gray-300'
                     }`}
-                    placeholder="073XXXXXXX"
+                    placeholder="073XXXXXXX or 072XXXXXXX or MoMo Code"
                   />
                 </div>
                 {settings.airtel_number && !validatePhoneNumber(settings.airtel_number, 'airtel') && (
-                  <p className="text-red-600 text-xs mt-1">Please enter a valid Airtel number (073XXXXXXX)</p>
+                  <p className="text-red-600 text-xs mt-1">Please enter a valid Airtel number (073/072XXXXXXX) or MoMo code</p>
                 )}
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Account Holder Name
@@ -295,7 +267,6 @@ export default function VendorPaymentSettings() {
                 />
               </div>
             </div>
-
             {settings.airtel_number && settings.airtel_name && (
               <div className="mt-4">
                 <button
@@ -319,7 +290,6 @@ export default function VendorPaymentSettings() {
               </div>
             )}
           </div>
-
           {/* Payment Preferences */}
           <div className="bg-blue-50 rounded-lg p-6 border border-blue-200">
             <div className="flex items-center gap-3 mb-4">
@@ -331,7 +301,6 @@ export default function VendorPaymentSettings() {
                 <p className="text-sm text-gray-600">Configure how you want to handle payments</p>
               </div>
             </div>
-
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -348,7 +317,6 @@ export default function VendorPaymentSettings() {
                   <option value="airtel_money">Airtel Money Only</option>
                 </select>
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Minimum Order Amount (RWF)
@@ -362,7 +330,6 @@ export default function VendorPaymentSettings() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
                   <input
@@ -380,7 +347,6 @@ export default function VendorPaymentSettings() {
                 <p className="text-xs text-gray-500 ml-6">
                   Automatically mark payments as verified when proof is uploaded
                 </p>
-
                 <div className="flex items-center gap-3">
                   <input
                     type="checkbox"
@@ -398,7 +364,6 @@ export default function VendorPaymentSettings() {
                   Customers must upload payment proof before order processing
                 </p>
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Payment Instructions for Customers
@@ -414,7 +379,6 @@ export default function VendorPaymentSettings() {
               </div>
             </div>
           </div>
-
           {/* Warning Messages */}
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
             <div className="flex items-start gap-3">
@@ -430,7 +394,6 @@ export default function VendorPaymentSettings() {
               </div>
             </div>
           </div>
-
           {/* Action Buttons */}
           <div className="flex gap-4 pt-4">
             <button

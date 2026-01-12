@@ -29,7 +29,9 @@ module.exports = {
       CallExpression(node) {
         if (
           node.callee.type === 'MemberExpression' &&
+          node.callee.object &&
           node.callee.object.name === 'supabase' &&
+          node.callee.property &&
           node.callee.property.name === 'channel'
         ) {
           context.report({
@@ -40,11 +42,15 @@ module.exports = {
       },
 
       // Block .on('postgres_changes')
-      CallExpression(node) {
+      'CallExpression:exit'(node) {
         if (
+          node.callee &&
           node.callee.type === 'MemberExpression' &&
+          node.callee.property &&
           node.callee.property.name === 'on' &&
+          node.arguments &&
           node.arguments.length > 0 &&
+          node.arguments[0] &&
           node.arguments[0].type === 'Literal' &&
           node.arguments[0].value === 'postgres_changes'
         ) {

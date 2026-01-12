@@ -7,11 +7,9 @@ import { ImageUtils } from '../../lib/imageUtils';
 import { logger } from '../../lib/logger';
 import { Plus, Edit, Trash2, X, Search, Eye, EyeOff, RefreshCw, DollarSign, TrendingUp } from 'lucide-react';
 import { Product, Category } from '../../types';
-
 interface ProductManagementProps {
   onNavigate: (page: string) => void;
 }
-
 export default function ProductManagement({ onNavigate }: ProductManagementProps) {
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -27,7 +25,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [approvalFilter, setApprovalFilter] = useState<string>('all');
-  
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -38,14 +35,11 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
     status: 'active' as const,
     images: [] as { url: string; description: string; brand?: string; color?: string; type?: string }[]
   });
-
   const fetchProducts = useCallback(async () => {
     if (!user) return;
-    
     setLoading(true);
     try {
       const { data, error } = await ProductService.getAllProducts(user.id, user.role);
-      
       if (error) {
         logger.error('Error fetching products:', error);
         setProducts([]);
@@ -59,11 +53,9 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
       setLoading(false);
     }
   }, [user]);
-
   const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await ProductService.getCategories();
-      
       if (error) {
         logger.error('Error fetching categories:', error);
         setCategories([]);
@@ -75,57 +67,49 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
       setCategories([]);
     }
   }, []);
-
   const fetchVendors = useCallback(async () => {
     if (user?.role !== 'admin') return;
-    
     try {
-      // Fetch active vendors from public.users (production architecture)
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, full_name, email')
-        .eq('role', 'vendor')
-        .eq('is_active', true)
-        .order('full_name');
+      const { data, error } = await supabase.rpc('get_vendors_for_dropdown');
       
       if (error) {
         logger.error('Error fetching vendors:', error);
         setVendors([]);
       } else {
-        setVendors(data || []);
+        const transformedVendors = (data || []).map(vendor => ({
+          id: vendor.user_id,
+          vendor_profile_id: vendor.vendor_profile_id,
+          full_name: vendor.full_name,
+          email: vendor.email
+        }));
+        setVendors(transformedVendors);
       }
     } catch (error) {
       logger.error('Error fetching vendors:', error);
       setVendors([]);
     }
   }, [user]);
-
   const refreshData = async () => {
     setRefreshing(true);
     await Promise.all([fetchProducts(), fetchCategories(), fetchVendors()]);
     setRefreshing(false);
   };
-
   useEffect(() => {
     fetchProducts();
     fetchCategories();
     fetchVendors();
   }, [fetchProducts, fetchCategories, fetchVendors]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-
     try {
       let vendorId = formData.vendor_id || null;
-      
       if (user.role !== 'admin') {
         const { data: vendorProfile } = await supabase
           .from('vendor_profiles')
           .select('id')
           .eq('user_id', user.id)
           .single();
-
         if (!vendorProfile) {
           alert('Vendor profile not found');
           return;
@@ -134,7 +118,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
       } else if (!vendorId && editingProduct) {
         vendorId = editingProduct.vendor_id;
       }
-
       const productData = {
         vendor_id: vendorId,
         name: formData.name,
@@ -143,18 +126,15 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
         stock_quantity: parseInt(formData.stock_quantity),
         category_id: formData.category_id || null
       };
-
       let result;
       if (editingProduct) {
         result = await ProductService.updateProduct(editingProduct.id, productData, formData.images);
       } else {
         result = await ProductService.createProduct(productData, formData.images);
       }
-
       if (result.error) {
         throw result.error;
       }
-
       if (user.role === 'vendor') {
         if (!editingProduct) {
           alert('Product created successfully! It will be visible to customers once approved by admin.');
@@ -164,15 +144,32 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
       } else {
         alert(editingProduct ? 'Product updated successfully!' : 'Product created successfully!');
       }
-
-      resetForm();
+      // Force immediate reset
+      setShowForm(false);
+      setEditingProduct(null);
+      setFormData({
+        name: '',
+        description: '',
+        price: '',
+        stock_quantity: '',
+        category_id: '',
+        vendor_id: '',
+        status: 'active',
+        images: []
+      });
       await fetchProducts();
     } catch (error) {
-      logger.error('Error saving product:', error?.message || 'Unknown error');
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      logger.error('Error saving product:', sanitizedError);
       alert('Error saving product. Please try again.');
+      // Reset form even on error
+      setShowForm(false);
+      setEditingProduct(null);
     }
+    // Remove the DOM manipulation timeout
   };
-
   const resetForm = () => {
     setFormData({
       name: '',
@@ -186,8 +183,11 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
     });
     setEditingProduct(null);
     setShowForm(false);
+    // Force re-render to ensure button is clickable
+    setTimeout(() => {
+      setShowForm(false);
+    }, 0);
   };
-
   const handleEdit = (product: Product) => {
     setFormData({
       name: product.name,
@@ -208,49 +208,44 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
     setEditingProduct(product);
     setShowForm(true);
   };
-
   const handleDelete = async (productId: string) => {
     if (!confirm('Are you sure you want to delete this product? This action cannot be undone.')) {
       return;
     }
-
     try {
       const { error } = await ProductService.deleteProduct(productId, user?.role);
-      
       if (error) {
         throw error;
       }
-      
       await fetchProducts();
     } catch (error) {
-      logger.error('Error deleting product:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      logger.error('Error deleting product:', sanitizedError);
       alert('Error deleting product. Please try again.');
     }
   };
-
   const toggleProductStatus = async (productId: string, currentStatus: string) => {
     const newStatus = currentStatus === 'active' ? 'draft' : 'active';
-    
     try {
       const { error } = await ProductService.updateProductStatus(productId, newStatus, user?.role);
-      
       if (error) {
         throw error;
       }
-      
       await fetchProducts();
     } catch (error) {
-      logger.error('Error updating product status:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      logger.error('Error updating product status:', sanitizedError);
       alert('Error updating product status. Please try again.');
     }
   };
-
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
     setUploadingImages(true);
-    
     try {
       const filesArray = Array.from(files);
       const result = await OptimizedUploadService.uploadProductImages(
@@ -261,7 +256,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
         },
         user?.role as 'admin' | 'vendor'
       );
-
       if (result.success && result.images.length > 0) {
         const newImages = result.images.map(img => ({
           url: img.webp_url || img.original_url,
@@ -270,36 +264,37 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
           color: '',
           type: ''
         }));
-        
         setFormData(prev => ({
           ...prev,
           images: [...prev.images, ...newImages]
         }));
       }
-      
       if (result.errors.length > 0) {
-        logger.warn('Upload errors:', result.errors);
-        alert('Some images failed to upload: ' + result.errors.join(', '));
+        const sanitizedErrors = result.errors.map(err => 
+          String(err).replace(/[\r\n\t]/g, ' ').substring(0, 100)
+        );
+        logger.warn('Upload errors:', sanitizedErrors.join(', '));
+        alert('Some images failed to upload: ' + sanitizedErrors.join(', '));
       }
     } catch (error) {
-      logger.error('Upload error:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      logger.error('Upload error:', sanitizedError);
       alert('Error uploading images. Please try again.');
     } finally {
       setUploadingImages(false);
       e.target.value = '';
     }
   };
-
   const removeImage = (index: number) => {
     setFormData(prev => ({
       ...prev,
       images: prev.images.filter((_, i) => i !== index)
     }));
   };
-
   const approveProduct = async (productId: string) => {
     if (!user?.id || user.role !== 'admin') return;
-    
     try {
       const result = await ProductService.approveProduct(productId, user.id);
       if (result.success) {
@@ -309,14 +304,15 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
         alert('Error approving product.');
       }
     } catch (error) {
-      logger.error('Error approving product:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      logger.error('Error approving product:', sanitizedError);
       alert('Error approving product. Please try again.');
     }
   };
-
   const rejectProduct = async (productId: string, reason: string) => {
     if (!user?.id || user.role !== 'admin') return;
-    
     try {
       const result = await ProductService.rejectProduct(productId, user.id, reason);
       if (result.success) {
@@ -326,25 +322,26 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
         alert('Error rejecting product.');
       }
     } catch (error) {
-      logger.error('Error rejecting product:', error);
+      const sanitizedError = error instanceof Error 
+        ? `${error.name}: ${error.message}`
+        : String(error).replace(/[\r\n\t]/g, ' ').substring(0, 200);
+      logger.error('Error rejecting product:', sanitizedError);
       alert('Error rejecting product. Please try again.');
     }
   };
-
   const filteredProducts = products.filter(product => {
     const matchesSearch = !searchTerm || 
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    
     const matchesStatus = statusFilter === 'all' || product.status === statusFilter;
     const matchesCategory = categoryFilter === 'all' || product.category_id === categoryFilter;
     const matchesApproval = approvalFilter === 'all' || 
       (approvalFilter === 'approved' && product.is_approved) ||
       (approvalFilter === 'pending' && !product.is_approved);
-    
     return matchesSearch && matchesStatus && matchesCategory && matchesApproval;
   });
-
+  console.log('ProductManagement render', { userRole: user?.role, vendorsCount: vendors.length }); // Debug log
+  
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -355,7 +352,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
       </div>
     );
   }
-
   return (
     <div className="p-3 sm:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 sm:mb-6 gap-3">
@@ -379,7 +375,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
           </button>
         </div>
       </div>
-
       {/* Mobile-optimized Filters */}
       <div className="bg-white rounded-lg border p-3 sm:p-4 mb-4 sm:mb-6">
         <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
@@ -393,7 +388,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
               className="pl-10 pr-4 py-2 border rounded-lg w-full focus:ring-2 focus:ring-blue-500 text-sm"
             />
           </div>
-          
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -404,7 +398,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
             <option value="draft">Draft</option>
             <option value="out_of_stock">Out of Stock</option>
           </select>
-          
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
@@ -415,7 +408,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
               <option key={cat.id} value={cat.id}>{cat.name}</option>
             ))}
           </select>
-          
           {user?.role === 'admin' && (
             <select
               value={approvalFilter}
@@ -429,7 +421,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
           )}
         </div>
       </div>
-
       {/* Mobile-optimized Products Grid */}
       <div className="space-y-3 sm:space-y-4">
         {filteredProducts.map(product => (
@@ -441,7 +432,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   const images = ImageUtils.sortImages(product.product_images || product.images || []);
                   const primaryImage = ImageUtils.getPrimaryImage(images);
                   const imageUrl = primaryImage ? ImageUtils.getBestImageUrl(primaryImage) : '/placeholder.svg';
-                  
                   return ImageUtils.isValidImageUrl(imageUrl) ? (
                     <img 
                       src={ImageUtils.optimizeImageUrl(imageUrl, { width: 80, height: 80, quality: 80 })}
@@ -460,7 +450,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   );
                 })()}
               </div>
-              
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <h3 className="text-sm sm:text-lg font-semibold truncate">{product.name}</h3>
@@ -486,7 +475,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                     </>
                   )}
                 </div>
-                
                 <p className="text-gray-600 mb-2 text-sm line-clamp-2">{product.description}</p>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-500">
                   <span className="font-medium text-gray-900">{product.price.toLocaleString()} RWF</span>
@@ -501,7 +489,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   )}
                 </div>
               </div>
-              
               {/* Mobile-optimized Action Buttons */}
               <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 flex-shrink-0">
                 {user?.role === 'admin' && !product.is_approved && (
@@ -523,7 +510,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                     </button>
                   </div>
                 )}
-                
                 <button
                   onClick={() => toggleProductStatus(product.id, product.status)}
                   className="p-1.5 sm:p-2 text-gray-600 hover:text-blue-600 rounded"
@@ -531,14 +517,12 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                 >
                   {product.status === 'active' ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
-                
                 <button
                   onClick={() => handleEdit(product)}
                   className="p-1.5 sm:p-2 text-gray-600 hover:text-blue-600 rounded"
                 >
                   <Edit className="w-4 h-4" />
                 </button>
-                
                 <button
                   onClick={() => handleDelete(product.id)}
                   className="p-1.5 sm:p-2 text-gray-600 hover:text-red-600 rounded"
@@ -550,13 +534,11 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
           </div>
         ))}
       </div>
-
       {filteredProducts.length === 0 && (
         <div className="text-center py-12">
           <p className="text-gray-500">No products found</p>
         </div>
       )}
-
       {/* Mobile-optimized Product Form Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3">
@@ -569,7 +551,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                 <X className="w-5 h-5" />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Product Name</label>
@@ -581,7 +562,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   required
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium mb-1">Description</label>
                 <textarea
@@ -590,7 +570,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   className="w-full border rounded-lg px-3 py-2 h-20 sm:h-24 focus:ring-2 focus:ring-blue-500 text-sm"
                 />
               </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Price (RWF)</label>
@@ -603,7 +582,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                     min="0"
                   />
                 </div>
-
                 <div>
                   <label className="block text-sm font-medium mb-1">Stock Quantity</label>
                   <input
@@ -616,7 +594,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   />
                 </div>
               </div>
-
               <div>
                 <label className="block text-sm font-medium mb-1">Category</label>
                 <select
@@ -630,7 +607,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   ))}
                 </select>
               </div>
-
               {user?.role === 'admin' && (
                 <div>
                   <label className="block text-sm font-medium mb-1">Vendor</label>
@@ -640,15 +616,19 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                     className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 text-sm"
                   >
                     <option value="">Platform (Admin Product)</option>
-                    {vendors.map(vendor => (
-                      <option key={vendor.id} value={vendor.id}>
-                        {vendor.full_name} ({vendor.email})
-                      </option>
-                    ))}
+                    {vendors.map(vendor => {
+                      console.log('Rendering vendor option:', vendor); // Debug log
+                      return (
+                        <option key={vendor.id} value={vendor.vendor_profile_id}>
+                          {vendor.full_name} ({vendor.email})
+                        </option>
+                      );
+                    })}
                   </select>
+                  {/* Debug info */}
+                  <p className="text-xs text-gray-500 mt-1">Vendors found: {vendors.length}</p>
                 </div>
               )}
-
               <div>
                 <label className="block text-sm font-medium mb-1">Product Images</label>
                 <div className="space-y-3">
@@ -663,7 +643,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   {uploadingImages && (
                     <p className="text-sm text-blue-600">Uploading images...</p>
                   )}
-                  
                   <div className="flex gap-2">
                     <input
                       type="url"
@@ -706,7 +685,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                     </button>
                   </div>
                 </div>
-                
                 {formData.images.length > 0 && (
                   <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {formData.images.map((img, index) => (
@@ -787,7 +765,6 @@ export default function ProductManagement({ onNavigate }: ProductManagementProps
                   </div>
                 )}
               </div>
-
               <div className="flex flex-col sm:flex-row gap-2 pt-4 sticky bottom-0 bg-white border-t -mx-4 px-4 py-3">
                 <button
                   type="submit"

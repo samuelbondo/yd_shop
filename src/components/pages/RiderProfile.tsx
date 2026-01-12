@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { User, Camera, Save, Phone, Mail, MapPin, Truck, Upload, FileText } from 'lucide-react';
-
 export default function RiderProfile() {
   const { user, updateUser } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -19,14 +18,11 @@ export default function RiderProfile() {
     id_card_url: '',
     license_url: ''
   });
-
   useEffect(() => {
     fetchData();
   }, [user]);
-
   const fetchData = async () => {
     if (!user?.id) return;
-
     // Fetch locations
     const { data: locationsData } = await supabase
       .from('locations')
@@ -34,14 +30,12 @@ export default function RiderProfile() {
       .eq('is_active', true)
       .order('district');
     setLocations(locationsData || []);
-
     // Fetch rider profile
     const { data: riderData } = await supabase
       .from('rider_profiles')
       .select('*')
       .eq('user_id', user.id)
       .single();
-
     setFormData({
       full_name: user.full_name || '',
       phone: user.phone || '',
@@ -54,52 +48,41 @@ export default function RiderProfile() {
       license_url: riderData?.license_url || ''
     });
   };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData(prev => ({
       ...prev,
       [e.target.name]: e.target.value
     }));
   };
-
   const uploadFile = async (event: React.ChangeEvent<HTMLInputElement>, field: string) => {
     try {
       setUploading(true);
-      
       if (!event.target.files || event.target.files.length === 0) return;
-
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const fileName = `${user?.id}-${field}-${Math.random()}.${fileExt}`;
       const filePath = `${field === 'avatar_url' ? 'avatars' : 'documents'}/${fileName}`;
-
       const bucket = field === 'avatar_url' ? 'user-avatars' : 'application-documents';
       const { error: uploadError } = await supabase.storage
         .from(bucket)
         .upload(filePath, file);
-
       if (uploadError) throw uploadError;
-
       const { data } = supabase.storage
         .from(bucket)
         .getPublicUrl(filePath);
-
       setFormData(prev => ({
         ...prev,
         [field]: data.publicUrl
       }));
-
     } catch (error: any) {
       alert(`Error uploading ${field}: ` + error.message);
     } finally {
       setUploading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
-
     setLoading(true);
     try {
       // Update users table
@@ -112,14 +95,11 @@ export default function RiderProfile() {
           updated_at: new Date().toISOString()
         })
         .eq('id', user.id);
-
       if (userError) throw userError;
-
       // Update rider_profiles table
       const { error: riderError } = await supabase
         .from('rider_profiles')
-        .upsert({
-          user_id: user.id,
+        .update({
           vehicle_type: formData.vehicle_type,
           vehicle_plate: formData.vehicle_plate,
           license_number: formData.license_number,
@@ -127,10 +107,9 @@ export default function RiderProfile() {
           id_card_url: formData.id_card_url,
           license_url: formData.license_url,
           updated_at: new Date().toISOString()
-        });
-
+        })
+        .eq('user_id', user.id);
       if (riderError) throw riderError;
-
       // Update auth context
       await updateUser({
         ...user,
@@ -139,7 +118,6 @@ export default function RiderProfile() {
         avatar_url: formData.avatar_url,
         updated_at: new Date().toISOString()
       });
-
       alert('Profile updated successfully!');
     } catch (error: any) {
       alert('Error updating profile: ' + error.message);
@@ -147,12 +125,10 @@ export default function RiderProfile() {
       setLoading(false);
     }
   };
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="bg-white rounded-xl border shadow-sm p-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Rider Profile</h2>
-        
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Avatar Section */}
           <div className="flex items-center gap-6">
@@ -175,7 +151,6 @@ export default function RiderProfile() {
               {uploading && <p className="text-sm text-blue-600">Uploading...</p>}
             </div>
           </div>
-
           {/* Personal Information */}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h3>
@@ -229,7 +204,6 @@ export default function RiderProfile() {
               </div>
             </div>
           </div>
-
           {/* Vehicle Information */}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Vehicle Information</h3>
@@ -274,7 +248,6 @@ export default function RiderProfile() {
               </div>
             </div>
           </div>
-
           {/* Documents */}
           <div>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Documents</h3>
@@ -353,7 +326,6 @@ export default function RiderProfile() {
               </div>
             </div>
           </div>
-
           {/* Action Buttons */}
           <div className="flex gap-4 pt-4">
             <button

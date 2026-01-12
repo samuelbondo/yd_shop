@@ -5,23 +5,19 @@ import { usePlatform } from '../../contexts/PlatformContext';
 import { usePlatformSettings } from '../../contexts/PlatformSettingsContext';
 import ProductCard from '../ui/ProductCard';
 import { Search, Grid, List, ArrowRight, Star } from 'lucide-react';
-
 interface HomePageProps {
   onViewProduct: (product: Product) => void;
   onNavigate: (page: string) => void;
 }
-
 export default function CleanHomePage({ onViewProduct, onNavigate }: HomePageProps) {
   const { settings } = usePlatform();
   const { bannerSettings } = usePlatformSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
   // Fetch data
   useEffect(() => {
     const fetchData = async () => {
@@ -30,7 +26,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
           OptimizedProductService.getPublicProducts(),
           OptimizedProductService.getCategories()
         ]);
-
         if (!productsResult.error) {
           setProducts(productsResult.data.filter((p: Product) => p.status === 'active'));
         }
@@ -43,14 +38,11 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
         setLoading(false);
       }
     };
-    
     fetchData();
   }, []);
-
   // Filter products
   const filteredProducts = useMemo(() => {
     let result = [...products];
-
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(p => 
@@ -59,26 +51,21 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
         p.category?.name.toLowerCase().includes(query)
       );
     }
-
     if (selectedCategory) {
       result = result.filter(p => p.category_id === selectedCategory);
     }
-
     // Sort by featured first, then newest
     result.sort((a, b) => {
       if (a.is_featured && !b.is_featured) return -1;
       if (!a.is_featured && b.is_featured) return 1;
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-
     return result;
   }, [products, searchQuery, selectedCategory]);
-
   const featuredProducts = useMemo(() => 
     products.filter(p => p.is_featured).slice(0, 6), 
     [products]
   );
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -89,7 +76,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Clean Hero Banner */}
@@ -112,7 +98,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </section>
       )}
-
       {/* Quick Categories */}
       <section className="py-8 bg-white">
         <div className="max-w-7xl mx-auto px-4">
@@ -143,7 +128,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </div>
       </section>
-
       {/* Featured Products */}
       {featuredProducts.length > 0 && (
         <section className="py-12 bg-gradient-to-r from-orange-50 to-yellow-50">
@@ -166,7 +150,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </section>
       )}
-
       {/* Main Products Section */}
       <section id="products" className="py-12">
         <div className="max-w-7xl mx-auto px-4">
@@ -176,7 +159,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
               <h2 className="text-2xl font-bold text-gray-900">All Products</h2>
               <p className="text-gray-600">{filteredProducts.length} products available</p>
             </div>
-            
             <div className="flex items-center gap-4">
               {/* Search */}
               <div className="relative">
@@ -189,7 +171,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
                   className="pl-10 pr-4 py-2.5 border rounded-lg w-64 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
-              
               {/* View Mode Toggle */}
               <div className="flex border rounded-lg overflow-hidden">
                 <button
@@ -207,7 +188,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
               </div>
             </div>
           </div>
-
           {/* Products Grid/List */}
           {filteredProducts.length > 0 ? (
             <div className={
@@ -243,7 +223,6 @@ export default function CleanHomePage({ onViewProduct, onNavigate }: HomePagePro
           )}
         </div>
       </section>
-
       {/* Simple CTA */}
       <section className="py-16 bg-blue-600 text-white">
         <div className="max-w-4xl mx-auto px-4 text-center">

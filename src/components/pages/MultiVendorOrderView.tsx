@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Store, Package, ShoppingCart, Users, Eye, Filter } from 'lucide-react';
-
 interface OrderItem {
   id: string;
   product_name: string;
@@ -12,7 +11,6 @@ interface OrderItem {
   selected_image_id?: string;
   selected_image?: { image_url: string; alt_text: string; brand?: string; color?: string; type?: string };
 }
-
 interface VendorOrder {
   vendor_id: string | null;
   vendor_name: string;
@@ -28,20 +26,17 @@ interface VendorOrder {
   total_orders: number;
   total_revenue: number;
 }
-
 export default function MultiVendorOrderView() {
   const { user } = useAuth();
   const [vendorOrders, setVendorOrders] = useState<VendorOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState('all');
-
   useEffect(() => {
     if (user?.role === 'admin') {
       fetchVendorOrders();
     }
   }, [user, statusFilter]);
-
   const fetchVendorOrders = async () => {
     try {
       let query = supabase
@@ -60,22 +55,17 @@ export default function MultiVendorOrderView() {
           )
         `)
         .order('created_at', { ascending: false });
-
       if (statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
       }
-
       const { data: orders } = await query;
-
       // Group orders by vendor
       const vendorMap = new Map<string, VendorOrder>();
-
       orders?.forEach(order => {
         const vendorKey = order.vendor_id || 'admin';
         const vendorName = order.vendor_id 
           ? (order.vendor?.business_name || order.vendor?.full_name || 'Unknown Vendor')
           : 'Platform Orders';
-
         if (!vendorMap.has(vendorKey)) {
           vendorMap.set(vendorKey, {
             vendor_id: order.vendor_id,
@@ -85,7 +75,6 @@ export default function MultiVendorOrderView() {
             total_revenue: 0
           });
         }
-
         const vendorGroup = vendorMap.get(vendorKey)!;
         vendorGroup.orders.push({
           id: order.id,
@@ -99,10 +88,8 @@ export default function MultiVendorOrderView() {
         vendorGroup.total_orders += 1;
         vendorGroup.total_revenue += order.total || 0;
       });
-
       const vendorOrdersArray = Array.from(vendorMap.values())
         .sort((a, b) => b.total_revenue - a.total_revenue);
-
       setVendorOrders(vendorOrdersArray);
     } catch (error) {
       console.error('Error fetching vendor orders:', error);
@@ -110,7 +97,6 @@ export default function MultiVendorOrderView() {
       setLoading(false);
     }
   };
-
   const getStatusColor = (status: string) => {
     const colors = {
       pending: 'bg-yellow-100 text-yellow-800',
@@ -121,7 +107,6 @@ export default function MultiVendorOrderView() {
     };
     return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -129,20 +114,16 @@ export default function MultiVendorOrderView() {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   if (user?.role !== 'admin') {
     return <div className="p-6">Access denied. Admin only.</div>;
   }
-
   if (loading) {
     return <div className="p-6">Loading multi-vendor orders...</div>;
   }
-
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Multi-Vendor Order Overview</h1>
-        
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-gray-500" />
           <select
@@ -159,7 +140,6 @@ export default function MultiVendorOrderView() {
           </select>
         </div>
       </div>
-
       {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         <div className="bg-white rounded-lg border p-4">
@@ -171,7 +151,6 @@ export default function MultiVendorOrderView() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center gap-3">
             <ShoppingCart className="w-8 h-8 text-green-600" />
@@ -183,7 +162,6 @@ export default function MultiVendorOrderView() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center gap-3">
             <Package className="w-8 h-8 text-purple-600" />
@@ -195,7 +173,6 @@ export default function MultiVendorOrderView() {
             </div>
           </div>
         </div>
-        
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center gap-3">
             <Users className="w-8 h-8 text-orange-600" />
@@ -208,7 +185,6 @@ export default function MultiVendorOrderView() {
           </div>
         </div>
       </div>
-
       {/* Vendor Order Groups */}
       <div className="space-y-6">
         {vendorOrders.map((vendorGroup) => (
@@ -231,7 +207,6 @@ export default function MultiVendorOrderView() {
                     </p>
                   </div>
                 </div>
-                
                 <div className="text-right">
                   <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                     vendorGroup.vendor_id ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
@@ -241,7 +216,6 @@ export default function MultiVendorOrderView() {
                 </div>
               </div>
             </div>
-
             {/* Orders List */}
             <div className="divide-y">
               {vendorGroup.orders.slice(0, 5).map((order) => (
@@ -254,7 +228,6 @@ export default function MultiVendorOrderView() {
                           {order.status.toUpperCase()}
                         </span>
                       </div>
-                      
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
                         <div>
                           <span className="font-medium">Customer:</span> {order.customer_name}
@@ -267,12 +240,10 @@ export default function MultiVendorOrderView() {
                         </div>
                       </div>
                     </div>
-                    
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <p className="font-semibold text-lg">{formatPrice(order.total)}</p>
                       </div>
-                      
                       <button
                         onClick={() => setSelectedOrder(order)}
                         className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
@@ -284,7 +255,6 @@ export default function MultiVendorOrderView() {
                   </div>
                 </div>
               ))}
-              
               {vendorGroup.orders.length > 5 && (
                 <div className="px-6 py-3 text-center text-sm text-gray-500 bg-gray-50">
                   +{vendorGroup.orders.length - 5} more orders
@@ -294,14 +264,12 @@ export default function MultiVendorOrderView() {
           </div>
         ))}
       </div>
-
       {vendorOrders.length === 0 && (
         <div className="text-center py-12">
           <ShoppingCart className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <p className="text-gray-500">No orders found for the selected criteria</p>
         </div>
       )}
-
       {/* Order Details Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -316,7 +284,6 @@ export default function MultiVendorOrderView() {
                   ×
                 </button>
               </div>
-
               <div className="space-y-4">
                 <div>
                   <h3 className="font-semibold mb-2">Order Information</h3>
@@ -326,7 +293,6 @@ export default function MultiVendorOrderView() {
                   <p><span className="font-medium">Total:</span> {formatPrice(selectedOrder.total)}</p>
                   <p><span className="font-medium">Date:</span> {new Date(selectedOrder.created_at).toLocaleString()}</p>
                 </div>
-
                 <div>
                   <h3 className="font-semibold mb-2">Order Items</h3>
                   <div className="space-y-2">
@@ -363,7 +329,6 @@ export default function MultiVendorOrderView() {
                   </div>
                 </div>
               </div>
-
               <div className="flex justify-end mt-6">
                 <button
                   onClick={() => setSelectedOrder(null)}

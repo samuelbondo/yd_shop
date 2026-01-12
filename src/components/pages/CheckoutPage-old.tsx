@@ -3,11 +3,9 @@ import { useCart } from '../../contexts/CartContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { ArrowLeft, CreditCard, Upload, Check, Copy, AlertCircle } from 'lucide-react';
-
 interface CheckoutPageProps {
   onNavigate: (page: string) => void;
 }
-
 export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
   const { items, getSubtotal, getTotal, deliveryFee, clearCart } = useCart();
   const { user } = useAuth();
@@ -18,7 +16,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
   const [copied, setCopied] = useState(false);
   const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  
   const [customerInfo, setCustomerInfo] = useState({
     name: user?.full_name || '',
     phone: user?.phone || '',
@@ -26,12 +23,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
     address: '',
     notes: ''
   });
-
   const paymentInfo = {
     mtn_momo: { number: '0788000000', name: 'Young Devs Ltd' },
     airtel_money: { number: '0738000000', name: 'Young Devs Ltd' }
   };
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -39,26 +34,22 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       minimumFractionDigits: 0
     }).format(price);
   };
-
   const handlePlaceOrder = () => {
     const newOrderNumber = `YDM-${Date.now().toString(36).toUpperCase()}`;
     setOrderNumber(newOrderNumber);
     setStep(2);
   };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setPaymentProof(file);
     }
   };
-
   const handleConfirmPayment = async () => {
     if (!paymentProof) {
       alert('Please upload payment proof');
       return;
     }
-
     setLoading(true);
     try {
       // Upload payment proof
@@ -66,13 +57,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('payment-proofs')
         .upload(fileName, paymentProof);
-
       if (uploadError) throw uploadError;
-
       const { data: { publicUrl } } = supabase.storage
         .from('payment-proofs')
         .getPublicUrl(fileName);
-
       // Create order
       const orderData = {
         order_number: orderNumber,
@@ -88,15 +76,12 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
         customer_email: customerInfo.email,
         status: 'pending'
       };
-
       const { data: order, error: orderError } = await supabase
         .from('orders')
         .insert(orderData)
         .select()
         .single();
-
       if (orderError) throw orderError;
-
       // Create order items
       const orderItems = items.map(item => ({
         order_id: order.id,
@@ -106,9 +91,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
         unit_price: item.product.price,
         total_price: item.product.price * item.quantity
       }));
-
       await supabase.from('order_items').insert(orderItems);
-
       // Create payment record
       await supabase.from('payments').insert({
         order_id: order.id,
@@ -119,7 +102,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
         payer_phone: customerInfo.phone,
         payer_name: customerInfo.name
       });
-
       setOrderPlaced(true);
       clearCart();
     } catch (error) {
@@ -129,13 +111,11 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       setLoading(false);
     }
   };
-
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
   if (orderPlaced) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
@@ -168,12 +148,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       </div>
     );
   }
-
   if (items.length === 0) {
     onNavigate('cart');
     return null;
   }
-
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
@@ -185,9 +163,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
           <ArrowLeft className="w-5 h-5" />
           Back to Cart
         </button>
-
         <h1 className="text-2xl font-bold text-gray-900 mb-8">Checkout</h1>
-
         {/* Progress */}
         <div className="flex items-center gap-4 mb-8">
           <div className={`flex items-center gap-2 ${step >= 1 ? 'text-blue-600' : 'text-gray-400'}`}>
@@ -206,7 +182,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
             <span className="font-medium">Payment</span>
           </div>
         </div>
-
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main content */}
           <div className="lg:col-span-2">
@@ -268,7 +243,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     />
                   </div>
                 </div>
-
                 <div className="mt-6 pt-6 border-t">
                   <h3 className="font-medium text-gray-900 mb-4">Payment Method</h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -310,7 +284,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </button>
                   </div>
                 </div>
-
                 <button
                   onClick={handlePlaceOrder}
                   disabled={!customerInfo.name || !customerInfo.phone || !customerInfo.address}
@@ -320,11 +293,9 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                 </button>
               </div>
             )}
-
             {step === 2 && (
               <div className="bg-white rounded-xl p-6 border">
                 <h2 className="text-lg font-bold text-gray-900 mb-6">Complete Payment</h2>
-                
                 <div className={`p-6 rounded-xl mb-6 ${paymentMethod === 'mtn_momo' ? 'bg-yellow-50' : 'bg-red-50'}`}>
                   <h3 className="font-semibold text-gray-900 mb-4">
                     {paymentMethod === 'mtn_momo' ? 'MTN MoMo' : 'Airtel Money'} Payment Instructions
@@ -352,7 +323,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </li>
                   </ol>
                 </div>
-
                 <div className="bg-gray-50 rounded-xl p-4 mb-6">
                   <p className="text-sm text-gray-500 mb-2">Send payment to:</p>
                   <div className="flex items-center justify-between">
@@ -368,7 +338,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </button>
                   </div>
                 </div>
-
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Upload Payment Screenshot *
@@ -400,7 +369,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     />
                   </div>
                 </div>
-
                 <div className="flex items-start gap-3 p-4 bg-yellow-50 rounded-xl mb-6">
                   <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                   <div>
@@ -411,7 +379,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </p>
                   </div>
                 </div>
-
                 <div className="flex gap-4">
                   <button
                     onClick={() => setStep(1)}
@@ -431,12 +398,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
               </div>
             )}
           </div>
-
           {/* Order summary */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl p-6 border sticky top-24">
               <h2 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h2>
-              
               <div className="space-y-3 mb-4">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-3">
@@ -455,9 +420,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                   </div>
                 ))}
               </div>
-
               <hr className="my-4" />
-
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal</span>
@@ -468,9 +431,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                   <span>{deliveryFee > 0 ? formatPrice(deliveryFee) : 'Free'}</span>
                 </div>
               </div>
-
               <hr className="my-4" />
-
               <div className="flex justify-between text-lg font-bold text-gray-900">
                 <span>Total</span>
                 <span>{formatPrice(getTotal())}</span>
@@ -482,7 +443,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
     </div>
   );
 }
-
   if (orderPlaced) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
@@ -515,12 +475,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
       </div>
     );
   }
-
   if (items.length === 0) {
     onNavigate('cart');
     return null;
   }
-
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
@@ -532,9 +490,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
           <ArrowLeft className="w-5 h-5" />
           Back to Cart
         </button>
-
         <h1 className="text-2xl font-bold text-gray-900 mb-8">Checkout</h1>
-
         {/* Progress */}
         <div className="flex items-center gap-4 mb-8">
           <div className={`flex items-center gap-2 ${step >= 1 ? 'text-blue-600' : 'text-gray-400'}`}>
@@ -553,7 +509,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
             <span className="font-medium">Payment</span>
           </div>
         </div>
-
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main content */}
           <div className="lg:col-span-2">
@@ -615,7 +570,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     />
                   </div>
                 </div>
-
                 <div className="mt-6 pt-6 border-t">
                   <h3 className="font-medium text-gray-900 mb-4">Payment Method</h3>
                   <div className="grid grid-cols-2 gap-4">
@@ -657,7 +611,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </button>
                   </div>
                 </div>
-
                 <button
                   onClick={handlePlaceOrder}
                   disabled={!customerInfo.name || !customerInfo.phone || !customerInfo.address}
@@ -667,11 +620,9 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                 </button>
               </div>
             )}
-
             {step === 2 && (
               <div className="bg-white rounded-xl p-6 border">
                 <h2 className="text-lg font-bold text-gray-900 mb-6">Complete Payment</h2>
-                
                 <div className={`p-6 rounded-xl mb-6 ${paymentMethod === 'mtn_momo' ? 'bg-yellow-50' : 'bg-red-50'}`}>
                   <h3 className="font-semibold text-gray-900 mb-4">
                     {paymentMethod === 'mtn_momo' ? 'MTN MoMo' : 'Airtel Money'} Payment Instructions
@@ -699,7 +650,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </li>
                   </ol>
                 </div>
-
                 <div className="bg-gray-50 rounded-xl p-4 mb-6">
                   <p className="text-sm text-gray-500 mb-2">Send payment to:</p>
                   <div className="flex items-center justify-between">
@@ -715,7 +665,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </button>
                   </div>
                 </div>
-
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Upload Payment Screenshot *
@@ -727,7 +676,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     <input type="file" className="hidden" accept="image/*" />
                   </div>
                 </div>
-
                 <div className="flex items-start gap-3 p-4 bg-yellow-50 rounded-xl mb-6">
                   <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                   <div>
@@ -738,7 +686,6 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                     </p>
                   </div>
                 </div>
-
                 <div className="flex gap-4">
                   <button
                     onClick={() => setStep(1)}
@@ -756,12 +703,10 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
               </div>
             )}
           </div>
-
           {/* Order summary */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl p-6 border sticky top-24">
               <h2 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h2>
-              
               <div className="space-y-3 mb-4">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-3">
@@ -780,9 +725,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                   </div>
                 ))}
               </div>
-
               <hr className="my-4" />
-
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal</span>
@@ -793,9 +736,7 @@ export default function CheckoutPage({ onNavigate }: CheckoutPageProps) {
                   <span>{deliveryFee > 0 ? formatPrice(deliveryFee) : 'Free'}</span>
                 </div>
               </div>
-
               <hr className="my-4" />
-
               <div className="flex justify-between text-lg font-bold text-gray-900">
                 <span>Total</span>
                 <span>{formatPrice(getTotal())}</span>

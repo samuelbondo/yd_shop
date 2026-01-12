@@ -3,27 +3,26 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { usePlatform } from '../../contexts/PlatformContext';
 import { usePlatformSettings } from '../../contexts/PlatformSettingsContext';
+import { useCategories } from '../../contexts/CategoriesContext';
 import { notificationService } from '../../lib/notifications';
-import { supabase } from '../../lib/supabase';
+import { supabase, getImageUrl } from '../../lib/supabase';
 import { ShoppingCart, User, Menu, X, Search, Bell, MapPin, ChevronDown } from 'lucide-react';
-
 interface HeaderProps {
   onNavigate: (page: string) => void;
   currentPage: string;
 }
-
 export default function Header({ onNavigate, currentPage }: HeaderProps) {
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthStable } = useAuth();
   const { getItemCount } = useCart();
   const { settings } = usePlatform();
   const { settings: platformSettings } = usePlatformSettings();
+  const { categories = [] } = useCategories();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -32,16 +31,13 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
         setUserMenuOpen(false);
       }
     };
-
     if (userMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [userMenuOpen]);
-
   // Close mobile menu when scrolling
   useEffect(() => {
     const handleScroll = () => {
@@ -49,18 +45,15 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
         setMobileMenuOpen(false);
       }
     };
-
     if (mobileMenuOpen) {
       window.addEventListener('scroll', handleScroll);
     }
-
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
   }, [mobileMenuOpen]);
-
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && isAuthStable) {
       fetchNotifications();
       notificationService.subscribeToNotifications(user.id, (notification) => {
         setNotifications(prev => [notification.new, ...prev.slice(0, 9)]);
@@ -72,16 +65,13 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
         notificationService.unsubscribeFromNotifications(user.id);
       }
     };
-  }, [user]);
-
+  }, [user, isAuthStable]);
   const fetchNotifications = async () => {
     if (!user?.id) return;
     const count = await notificationService.getUnreadCount(user.id);
     setUnreadCount(count);
   };
-
   const cartCount = getItemCount();
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -93,7 +83,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
       }, 100);
     }
   };
-
   const getDashboardLink = () => {
     if (!user) return null;
     switch (user.role) {
@@ -104,9 +93,7 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
       default: return null;
     }
   };
-
   const dashboardLink = getDashboardLink();
-
   return (
     <header className="bg-white shadow-sm sticky top-0 z-50">
       {/* Top bar */}
@@ -119,6 +106,8 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+            <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('home'); }} className="hover:text-blue-200 transition">Shop</a>
+            <span className="hidden xs:inline">|</span>
             <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('help'); }} className="hover:text-blue-200 transition">Help</a>
             <span className="hidden xs:inline">|</span>
             <a href="#" onClick={(e) => { e.preventDefault(); onNavigate('become-vendor'); }} className="hover:text-blue-200 transition">Sell</a>
@@ -127,7 +116,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
           </div>
         </div>
       </div>
-
       {/* Main header */}
       <div className="max-w-7xl mx-auto px-2 sm:px-4 py-2 sm:py-4">
         <div className="flex items-center justify-between gap-2 sm:gap-4">
@@ -148,7 +136,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
               <p className="text-xs text-gray-500 -mt-1 hidden sm:block">Rwanda's Student Marketplace</p>
             </div>
           </button>
-
           {/* Search bar */}
           <form onSubmit={handleSearch} className="flex-1 max-w-xl hidden md:block">
             <div className="relative">
@@ -167,7 +154,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
               </button>
             </div>
           </form>
-
           {/* Right side */}
           <div className="flex items-center gap-1 sm:gap-3">
             {/* Notifications */}
@@ -184,7 +170,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
                 )}
               </button>
             )}
-
             {/* Cart */}
             <button 
               onClick={() => onNavigate('cart')}
@@ -197,7 +182,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
                 </span>
               )}
             </button>
-
             {/* User menu */}
             {user ? (
               <div className="relative user-menu-container">
@@ -207,33 +191,40 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
                 >
                   <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center overflow-hidden">
                     {user.avatar_url ? (
-                      <img 
-                        src={user.avatar_url} 
-                        alt={user.full_name} 
+                      <img
+                        src={getImageUrl(user.avatar_url)}
+                        alt={user.full_name}
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          target.style.display = 'none';
+                          target.nextElementSibling?.classList.remove('hidden');
+                        }}
                       />
-                    ) : (
-                      <User className="w-5 h-5 text-blue-600" />
-                    )}
+                    ) : null}
+                    <User className={`w-6 h-6 text-blue-600 ${user.avatar_url ? 'hidden' : ''}`} />
                   </div>
                   <span className="hidden lg:block text-sm font-medium">{user.full_name.split(' ')[0]}</span>
                   <ChevronDown className="w-4 h-4 hidden lg:block" />
                 </button>
-
                 {userMenuOpen && (
                   <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border py-2 z-50">
                     <div className="px-4 py-2 border-b">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center overflow-hidden">
                           {user.avatar_url ? (
-                            <img 
-                              src={user.avatar_url} 
-                              alt={user.full_name} 
+                            <img
+                              src={getImageUrl(user.avatar_url)}
+                              alt={user.full_name}
                               className="w-full h-full object-cover"
+                              onError={(e) => {
+                                const target = e.currentTarget;
+                                target.style.display = 'none';
+                                target.nextElementSibling?.classList.remove('hidden');
+                              }}
                             />
-                          ) : (
-                            <User className="w-6 h-6 text-blue-600" />
-                          )}
+                          ) : null}
+                          <User className={`w-6 h-6 text-blue-600 ${user.avatar_url ? 'hidden' : ''}`} />
                         </div>
                         <div>
                           <p className="font-medium text-gray-900">{user.full_name}</p>
@@ -280,7 +271,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
                 Sign In
               </button>
             )}
-
             {/* Mobile menu button */}
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -290,7 +280,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
             </button>
           </div>
         </div>
-
         {/* Mobile search */}
         <form onSubmit={handleSearch} className="mt-2 sm:mt-4 md:hidden">
           <div className="relative">
@@ -311,92 +300,37 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
           </div>
         </form>
       </div>
-
       {/* Category navigation */}
       <nav className="border-t bg-gray-50 hidden md:block">
         <div className="max-w-7xl mx-auto px-4">
           <ul className="flex items-center gap-6 py-3 text-sm">
             <li>
-              <button 
+              <button
                 onClick={() => onNavigate('home')}
                 className={`font-medium transition ${currentPage === 'home' ? 'text-blue-600' : 'text-gray-700 hover:text-blue-600'}`}
               >
                 All Products
               </button>
             </li>
+            {categories.slice(0, 6).map((category) => (
+              <li key={category.id}>
+                <button
+                  onClick={() => {
+                    onNavigate('home');
+                    // Trigger category filter on homepage
+                    setTimeout(() => {
+                      const event = new CustomEvent('categoryFilter', { detail: { categoryName: category.name } });
+                      window.dispatchEvent(event);
+                    }, 100);
+                  }}
+                  className="text-gray-700 hover:text-blue-600 transition"
+                >
+                  {category.name}
+                </button>
+              </li>
+            ))}
             <li>
-              <button 
-                onClick={() => {
-                  onNavigate('home');
-                  // Trigger category filter on homepage
-                  setTimeout(() => {
-                    const event = new CustomEvent('categoryFilter', { detail: { categoryName: 'Electronics' } });
-                    window.dispatchEvent(event);
-                  }, 100);
-                }}
-                className="text-gray-700 hover:text-blue-600 transition"
-              >
-                Electronics
-              </button>
-            </li>
-            <li>
-              <button 
-                onClick={() => {
-                  onNavigate('home');
-                  setTimeout(() => {
-                    const event = new CustomEvent('categoryFilter', { detail: { categoryName: 'Fashion' } });
-                    window.dispatchEvent(event);
-                  }, 100);
-                }}
-                className="text-gray-700 hover:text-blue-600 transition"
-              >
-                Fashion
-              </button>
-            </li>
-            <li>
-              <button 
-                onClick={() => {
-                  onNavigate('home');
-                  setTimeout(() => {
-                    const event = new CustomEvent('categoryFilter', { detail: { categoryName: 'Food & Groceries' } });
-                    window.dispatchEvent(event);
-                  }, 100);
-                }}
-                className="text-gray-700 hover:text-blue-600 transition"
-              >
-                Food & Groceries
-              </button>
-            </li>
-            <li>
-              <button 
-                onClick={() => {
-                  onNavigate('home');
-                  setTimeout(() => {
-                    const event = new CustomEvent('categoryFilter', { detail: { categoryName: 'Home & Living' } });
-                    window.dispatchEvent(event);
-                  }, 100);
-                }}
-                className="text-gray-700 hover:text-blue-600 transition"
-              >
-                Home & Living
-              </button>
-            </li>
-            <li>
-              <button 
-                onClick={() => {
-                  onNavigate('home');
-                  setTimeout(() => {
-                    const event = new CustomEvent('categoryFilter', { detail: { categoryName: 'Books & Stationery' } });
-                    window.dispatchEvent(event);
-                  }, 100);
-                }}
-                className="text-gray-700 hover:text-blue-600 transition"
-              >
-                Books
-              </button>
-            </li>
-            <li>
-              <button 
+              <button
                 onClick={() => onNavigate('home')}
                 className="text-orange-600 font-medium hover:text-orange-700 transition"
               >
@@ -406,29 +340,28 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
           </ul>
         </div>
       </nav>
-
       {/* Mobile menu */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t bg-white">
           <div className="px-4 py-4 space-y-3">
             <button 
               onClick={() => { onNavigate('home'); setMobileMenuOpen(false); }}
-              className="block w-full text-left py-2 text-gray-700"
+              className="block w-full text-left py-2 text-gray-700 font-medium"
             >
-              All Products
+              Shop All Products
             </button>
             <button 
               onClick={() => { onNavigate('help'); setMobileMenuOpen(false); }}
               className="block w-full text-left py-2 text-gray-700"
             >
-              Help
+              Help Center
             </button>
-              <button 
-                onClick={() => { onNavigate('become-vendor'); setMobileMenuOpen(false); }}
-                className="block w-full text-left py-2 text-gray-700"
-              >
-                Sell on YDS
-              </button>
+            <button 
+              onClick={() => { onNavigate('become-vendor'); setMobileMenuOpen(false); }}
+              className="block w-full text-left py-2 text-gray-700"
+            >
+              Sell on YD Shop
+            </button>
             <button 
               onClick={() => { onNavigate('become-rider'); setMobileMenuOpen(false); }}
               className="block w-full text-left py-2 text-gray-700"
@@ -436,17 +369,25 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
               Become a Rider
             </button>
             {user && dashboardLink && (
-              <button 
-                onClick={() => { onNavigate(dashboardLink.page); setMobileMenuOpen(false); }}
-                className="block w-full text-left py-2 text-blue-600 font-medium"
-              >
-                {dashboardLink.label}
-              </button>
+              <>
+                <hr className="my-2" />
+                <button 
+                  onClick={() => { onNavigate(dashboardLink.page); setMobileMenuOpen(false); }}
+                  className="block w-full text-left py-2 text-blue-600 font-medium"
+                >
+                  {dashboardLink.label}
+                </button>
+                <button 
+                  onClick={() => { onNavigate('orders'); setMobileMenuOpen(false); }}
+                  className="block w-full text-left py-2 text-gray-700"
+                >
+                  My Orders
+                </button>
+              </>
             )}
           </div>
         </div>
       )}
-      
       {/* Notifications Panel */}
       {showNotifications && (
         <NotificationPanel 
@@ -463,7 +404,6 @@ export default function Header({ onNavigate, currentPage }: HeaderProps) {
     </header>
   );
 }
-
 function NotificationPanel({ notifications, onClose, onMarkAllRead }: any) {
   const markAsRead = async (notificationId: string) => {
     try {
@@ -475,7 +415,6 @@ function NotificationPanel({ notifications, onClose, onMarkAllRead }: any) {
       console.error('Error marking notification as read:', error);
     }
   };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto">
@@ -496,7 +435,6 @@ function NotificationPanel({ notifications, onClose, onMarkAllRead }: any) {
             </button>
           </div>
         </div>
-        
         {notifications.length > 0 ? (
           <div className="space-y-3">
             {notifications.map((notification: any) => (

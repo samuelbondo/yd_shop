@@ -7,16 +7,13 @@ import { usePlatform } from '../../contexts/PlatformContext';
 import { usePlatformSettings } from '../../contexts/PlatformSettingsContext';
 import ProductCard from '../ui/ProductCard';
 import { Search, Filter, ChevronRight, Truck, Shield, Clock, CreditCard, ArrowRight, Star } from 'lucide-react';
-
 interface HomePageProps {
   onViewProduct: (product: Product) => void;
   onNavigate: (page: string) => void;
 }
-
 export default function FinalHomePage({ onViewProduct, onNavigate }: HomePageProps) {
   const platform = usePlatform();
   const platformSettings = usePlatformSettings();
-  
   // Safe defaults - never block rendering
   const settings = platform?.settings ?? {
     platform_name: 'YD Shop',
@@ -24,7 +21,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
     airtel_name: 'Airtel',
     support_whatsapp: '+250794047261',
   };
-  
   const bannerSettings = platformSettings?.bannerSettings ?? {
     show_banner: true,
     slides: [{
@@ -38,7 +34,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
     auto_play: true,
     slide_duration: 5000
   };
-
   const [currentSlide, setCurrentSlide] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -48,12 +43,10 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [testimonials, setTestimonials] = useState<any[]>([]);
-  
   // Separate loading states - never block UI
   const [productsLoading, setProductsLoading] = useState(true);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [testimonialsLoading, setTestimonialsLoading] = useState(true);
-
   // Fetch data after render - NEVER BLOCK UI
   useEffect(() => {
     // PRODUCTS + CATEGORIES
@@ -63,11 +56,9 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           ProductService.getPublicProducts(),
           ProductService.getCategories()
         ]);
-
         if (!productsResult.error) {
           setProducts(productsResult.data.filter(p => p.status === 'active'));
         }
-
         if (!categoriesResult.error) {
           setCategories(categoriesResult.data);
         }
@@ -78,7 +69,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
         setCategoriesLoading(false);
       }
     })();
-
     // TESTIMONIALS (independent)
     (async () => {
       try {
@@ -104,7 +94,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
       }
     })();
   }, []);
-
   // Event listeners
   useEffect(() => {
     const handleCategoryFilter = (event: any) => {
@@ -115,39 +104,30 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
         document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
       }
     };
-    
     const handleHeaderSearch = (event: any) => {
       const query = event.detail.query;
       setSearchQuery(query);
       setSelectedCategory(null);
       document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
     };
-    
     window.addEventListener('categoryFilter', handleCategoryFilter);
     window.addEventListener('headerSearch', handleHeaderSearch);
-    
     return () => {
       window.removeEventListener('categoryFilter', handleCategoryFilter);
       window.removeEventListener('headerSearch', handleHeaderSearch);
     };
   }, [categories]);
-
   // Auto-advance slides
   useEffect(() => {
     if (!bannerSettings.auto_play || !bannerSettings.show_banner || bannerSettings.slides?.length <= 1) return;
-    
     const interval = setInterval(() => {
       setCurrentSlide(prev => (prev + 1) % bannerSettings.slides.length);
     }, bannerSettings.slide_duration);
-    
     return () => clearInterval(interval);
   }, [bannerSettings.auto_play, bannerSettings.slide_duration, bannerSettings.slides?.length, bannerSettings.show_banner]);
-
   const activeSlide = bannerSettings.slides?.[currentSlide] || bannerSettings.slides?.[0];
-
   const filteredProducts = useMemo(() => {
     let result = [...products];
-
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(p => 
@@ -156,13 +136,10 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
         p.category?.name.toLowerCase().includes(query)
       );
     }
-
     if (selectedCategory) {
       result = result.filter(p => p.category_id === selectedCategory);
     }
-
     result = result.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1]);
-
     switch (sortBy) {
       case 'price-low':
         result.sort((a, b) => a.price - b.price);
@@ -180,12 +157,9 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
       default:
         result.sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
     }
-
     return result;
   }, [products, searchQuery, selectedCategory, priceRange, sortBy]);
-
   const featuredProducts = products.filter(p => p.is_featured);
-
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-RW', {
       style: 'currency',
@@ -193,7 +167,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
       minimumFractionDigits: 0
     }).format(price).replace('RWF', '').trim() + ' RWF';
   };
-
   // RENDER IMMEDIATELY - NO LOADING BLOCKS
   return (
     <div className="min-h-screen bg-gray-50">
@@ -218,7 +191,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                 >
                   <div className="absolute inset-0 bg-black/40"></div>
                 </div>
-                
                 <div className="relative h-full flex items-center justify-center z-10 px-3 xs:px-4 sm:px-6">
                   <div className="text-center max-w-sm xs:max-w-md sm:max-w-2xl mx-auto">
                     <h1 
@@ -245,7 +217,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
               </div>
             ))}
           </div>
-          
           {bannerSettings.slides.length > 1 && (
             <div className="absolute bottom-2 xs:bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex gap-1 xs:gap-2 z-20">
               {bannerSettings.slides.map((_, index) => (
@@ -263,7 +234,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           )}
         </section>
       )}
-
       {/* Features */}
       <section className="py-12 bg-white border-b">
         <div className="max-w-7xl mx-auto px-4">
@@ -287,14 +257,12 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </div>
       </section>
-
       {/* Categories */}
       <section className="py-6 xs:py-8 sm:py-12">
         <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-6">
           <div className="flex items-center justify-between mb-4 xs:mb-6 sm:mb-8">
             <h2 className="text-lg xs:text-xl sm:text-2xl font-bold text-gray-900">Categories</h2>
           </div>
-          
           <div className="flex gap-3 xs:gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-4 lg:grid-cols-8 sm:gap-4 sm:pb-0">
             {categoriesLoading ? (
               Array.from({ length: 8 }).map((_, i) => (
@@ -335,7 +303,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </div>
       </section>
-
       {/* Featured Products */}
       {featuredProducts.length > 0 && (
         <section className="py-6 xs:py-8 sm:py-12 bg-gradient-to-r from-orange-50 to-yellow-50">
@@ -346,7 +313,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                 <h2 className="text-lg xs:text-xl sm:text-2xl font-bold text-gray-900 mt-1">Featured</h2>
               </div>
             </div>
-            
             <div className="flex gap-3 xs:gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 sm:pb-0">
               {featuredProducts.slice(0, 6).map((product) => (
                 <div key={product.id} className="flex-shrink-0 w-[160px] xs:w-[180px] sm:w-auto">
@@ -360,7 +326,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </section>
       )}
-
       {/* All Products */}
       <section id="products" className="py-12">
         <div className="max-w-7xl mx-auto px-4">
@@ -371,7 +336,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                 <p className="text-gray-500 text-xs xs:text-sm">{filteredProducts.length} products</p>
               </div>
             </div>
-            
             <div className="flex gap-2 xs:gap-3">
               <div className="relative flex-1">
                 <Search className="absolute left-2 xs:left-3 top-1/2 -translate-y-1/2 w-4 h-4 xs:w-5 xs:h-5 text-gray-400" />
@@ -383,7 +347,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                   className="pl-8 xs:pl-10 pr-3 xs:pr-4 py-2 xs:py-2.5 border rounded-lg w-full text-sm xs:text-base focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-              
               <button 
                 onClick={() => setShowFilters(!showFilters)}
                 className="px-3 xs:px-4 py-2 xs:py-2.5 border rounded-lg flex items-center gap-1 xs:gap-2 hover:bg-gray-50 text-sm xs:text-base"
@@ -392,7 +355,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                 <span className="hidden xs:inline">Filter</span>
               </button>
             </div>
-            
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -405,12 +367,10 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
               <option value="rating">Top Rated</option>
             </select>
           </div>
-
           <div className="flex gap-8">
             <aside className={`w-64 flex-shrink-0 ${showFilters ? 'block' : 'hidden'} md:block`}>
               <div className="bg-white rounded-xl p-6 border sticky top-24">
                 <h3 className="font-semibold text-gray-900 mb-4">Filters</h3>
-                
                 <div className="mb-6">
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Category</h4>
                   <div className="space-y-2">
@@ -438,7 +398,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                     ))}
                   </div>
                 </div>
-
                 <div className="mb-6">
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Price Range</h4>
                   <div className="space-y-2">
@@ -462,7 +421,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                     ))}
                   </div>
                 </div>
-
                 <button 
                   onClick={() => {
                     setSelectedCategory(null);
@@ -476,7 +434,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
                 </button>
               </div>
             </aside>
-
             <div className="flex-1">
               {productsLoading ? (
                 <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 xs:gap-3 sm:gap-4 lg:gap-6">
@@ -524,7 +481,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </div>
       </section>
-
       {/* CTA Section */}
       <section className="py-16 bg-gradient-to-r from-blue-600 to-green-600">
         <div className="max-w-7xl mx-auto px-4 text-center">
@@ -550,7 +506,6 @@ export default function FinalHomePage({ onViewProduct, onNavigate }: HomePagePro
           </div>
         </div>
       </section>
-
       {/* Testimonials */}
       <section className="py-16 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4">

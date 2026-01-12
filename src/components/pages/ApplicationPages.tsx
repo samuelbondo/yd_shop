@@ -2,47 +2,38 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { ArrowLeft, Store, Truck, Upload, Check, AlertCircle, X } from 'lucide-react';
-
 interface ApplicationPagesProps {
   type: 'vendor' | 'rider';
   onNavigate: (page: string) => void;
 }
-
 interface DocumentUploadProps {
   label: string;
   file: File | null;
   onFileSelect: (file: File | null) => void;
   required?: boolean;
 }
-
 function DocumentUpload({ label, file, onFileSelect, required = false }: DocumentUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     setError('');
-
     if (!selectedFile) return;
-
     if (selectedFile.size > 5 * 1024 * 1024) {
       setError('File too large (max 5MB)');
       return;
     }
-
     setUploading(true);
     setTimeout(() => {
       onFileSelect(selectedFile);
       setUploading(false);
     }, 800);
   };
-
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-gray-700">
         {label} {required && '*'}
       </label>
-      
       {!file ? (
         <div className="relative">
           <input
@@ -74,12 +65,10 @@ function DocumentUpload({ label, file, onFileSelect, required = false }: Documen
           </button>
         </div>
       )}
-      
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
-
 export default function ApplicationPages({ type, onNavigate }: ApplicationPagesProps) {
   const { user } = useAuth();
   const [step, setStep] = useState(1);
@@ -87,11 +76,9 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
   const [submitting, setSubmitting] = useState(false);
   const [locations, setLocations] = useState<any[]>([]);
   const [error, setError] = useState('');
-  
   useEffect(() => {
     fetchLocations();
   }, []);
-  
   const fetchLocations = async () => {
     const { data } = await supabase
       .from('locations')
@@ -100,7 +87,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
       .order('district');
     setLocations(data || []);
   };
-  
   const [vendorForm, setVendorForm] = useState({
     fullName: user?.full_name || '',
     businessName: '',
@@ -116,7 +102,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
     businessLicenseFile: null as File | null,
     applicantType: ''
   });
-
   const [riderForm, setRiderForm] = useState({
     fullName: user?.full_name || '',
     phone: user?.phone || '',
@@ -126,43 +111,35 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
     vehicleType: '',
     vehiclePlate: ''
   });
-
   const [riderDocs, setRiderDocs] = useState({
     idCard: null as File | null,
     license: null as File | null,
     vehiclePhoto: null as File | null
   });
-
   const handleVendorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError('');
-    
     if (!vendorForm.idCardFile) {
       setError('Please upload your ID card');
       setSubmitting(false);
       return;
     }
-    
     try {
       // Upload ID card
       const fileExt = vendorForm.idCardFile.name.split('.').pop();
       const fileName = `${Date.now()}.${fileExt}`;
-      
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('vendor-documents')
         .upload(`id-cards/${fileName}`, vendorForm.idCardFile);
-      
       if (uploadError) throw uploadError;
-      
       const { data: { publicUrl } } = supabase.storage
         .from('vendor-documents')
         .getPublicUrl(`id-cards/${fileName}`);
-      
       const { error } = await supabase
         .from('vendor_applications')
         .insert({
-          user_id: user?.id || null,
+          user_id: null, // Applications are submitted without user accounts
           full_name: vendorForm.fullName,
           business_name: vendorForm.businessName,
           business_description: vendorForm.businessDescription,
@@ -176,7 +153,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
           id_card_url: publicUrl,
           status: 'pending'
         });
-        
       if (error) throw error;
       setSubmitted(true);
     } catch (error: any) {
@@ -186,47 +162,38 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
       setSubmitting(false);
     }
   };
-
   const handleRiderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError('');
-    
     if (!riderDocs.idCard || !riderDocs.license || !riderDocs.vehiclePhoto) {
       setError('Please upload all required documents');
       setSubmitting(false);
       return;
     }
-    
     try {
       // Upload documents
       const uploadDocument = async (file: File, folder: string) => {
         const fileExt = file.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        
         const { data, error } = await supabase.storage
           .from('vendor-documents')
           .upload(`${folder}/${fileName}`, file);
-        
         if (error) throw error;
-        
         const { data: { publicUrl } } = supabase.storage
           .from('vendor-documents')
           .getPublicUrl(`${folder}/${fileName}`);
-        
         return publicUrl;
       };
-      
       const [idCardUrl, licenseUrl, vehiclePhotoUrl] = await Promise.all([
         uploadDocument(riderDocs.idCard, 'rider-id-cards'),
         uploadDocument(riderDocs.license, 'rider-licenses'),
         uploadDocument(riderDocs.vehiclePhoto, 'rider-vehicles')
       ]);
-      
       const { error } = await supabase
         .from('rider_applications')
         .insert({
-          user_id: user?.id || null,
+          user_id: null, // Applications are submitted without user accounts
           full_name: riderForm.fullName,
           phone: riderForm.phone,
           email: riderForm.email,
@@ -239,7 +206,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
           vehicle_photo_url: vehiclePhotoUrl,
           status: 'pending'
         });
-        
       if (error) throw error;
       setSubmitted(true);
     } catch (error: any) {
@@ -249,7 +215,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
       setSubmitting(false);
     }
   };
-
   if (submitted) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
@@ -270,7 +235,7 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
           </p>
           <button 
             onClick={() => onNavigate('home')}
-            className="px-8 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition"
+            className="shop-now-btn px-8 py-3 rounded-xl font-semibold transition"
           >
             Back to Home
           </button>
@@ -278,7 +243,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
       </div>
     );
   }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
       <div className="max-w-4xl mx-auto px-4 py-12">
@@ -290,7 +254,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           Back to Home
         </button>
-
         {/* Header */}
         <div className="text-center mb-12">
           <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg ${
@@ -312,7 +275,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
             }
           </p>
         </div>
-
         {/* Benefits */}
         <div className={`rounded-xl p-6 mb-8 ${type === 'vendor' ? 'bg-blue-50' : 'bg-green-50'}`}>
           <h3 className={`font-semibold mb-3 ${type === 'vendor' ? 'text-blue-900' : 'text-green-900'}`}>
@@ -352,14 +314,12 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
             )}
           </ul>
         </div>
-
         {/* Form */}
         <div className="bg-white rounded-2xl shadow-xl border p-8 backdrop-blur-sm">
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Application Form</h2>
             <p className="text-gray-600">Fill out the form below to get started</p>
           </div>
-          
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
               <div className="flex items-center gap-2">
@@ -382,7 +342,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Business Name *</label>
                 <input
@@ -394,7 +353,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Business Description</label>
                 <textarea
@@ -405,7 +363,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Business Type *</label>
@@ -440,7 +397,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   </select>
                 </div>
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Business Address *</label>
                 <input
@@ -452,7 +408,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
@@ -477,7 +432,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   />
                 </div>
               </div>
-
               <div className="border-t pt-6">
                 <h3 className="font-medium text-gray-900 mb-4">Payment Information</h3>
                 <div className="grid grid-cols-2 gap-4">
@@ -505,10 +459,8 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   </div>
                 </div>
               </div>
-
               <div className="border-t pt-6">
                 <h3 className="font-medium text-gray-900 mb-4">Required Documents</h3>
-                
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Applicant Type *</label>
                   <select
@@ -523,7 +475,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                     <option value="foreigner">Foreign Resident</option>
                   </select>
                 </div>
-                
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Identification Document * 
@@ -553,7 +504,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                     <p className="text-sm text-green-600 mt-1">✓ {vendorForm.idCardFile.name}</p>
                   )}
                 </div>
-                
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Business License (Optional)
@@ -578,7 +528,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   )}
                 </div>
               </div>
-
               <div className="flex items-start gap-2">
                 <input type="checkbox" required className="mt-1" />
                 <p className="text-sm text-gray-600">
@@ -586,11 +535,10 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   <a href="#" className="text-blue-600">Vendor Agreement</a>
                 </p>
               </div>
-
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-semibold hover:from-blue-700 hover:to-blue-800 transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                className="shop-now-btn w-full py-4 rounded-xl font-semibold transition-all transform hover:scale-[1.02] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               >
                 {submitting ? 'Submitting Application...' : 'Submit Application'}
               </button>
@@ -608,7 +556,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-green-500"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
@@ -633,7 +580,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Location *</label>
@@ -667,7 +613,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   </select>
                 </div>
               </div>
-
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Address *</label>
                 <input
@@ -679,7 +624,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-green-500"
                 />
               </div>
-
               {(riderForm.vehicleType === 'motorcycle' || riderForm.vehicleType === 'car' || riderForm.vehicleType === 'van') && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Plate Number *</label>
@@ -693,7 +637,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   />
                 </div>
               )}
-
               <div className="border-t pt-6">
                 <h3 className="font-medium text-gray-900 mb-4">Documents *</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -717,7 +660,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   />
                 </div>
               </div>
-
               <div className="flex items-start gap-2">
                 <input type="checkbox" required className="mt-1" />
                 <p className="text-sm text-gray-600">
@@ -725,7 +667,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
                   <a href="#" className="text-green-600">Rider Agreement</a>
                 </p>
               </div>
-
               <button
                 type="submit"
                 disabled={submitting}
@@ -736,7 +677,6 @@ export default function ApplicationPages({ type, onNavigate }: ApplicationPagesP
             </form>
           )}
         </div>
-
         {/* Info box */}
         <div className="mt-6 p-4 bg-yellow-50 rounded-xl flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />

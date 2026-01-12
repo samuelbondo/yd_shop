@@ -1,6 +1,5 @@
 // Comprehensive Realtime Subscription Map
 // This file documents all active realtime subscriptions and their usage
-
 export const REALTIME_SUBSCRIPTION_MAP = {
   // HIGH PRIORITY - Customer Experience
   HIGH_PRIORITY_CUSTOMER: {
@@ -18,7 +17,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Critical for cart consistency across tabs and devices'
     },
-    
     carts: {
       tables: ['carts'],
       events: ['UPDATE'],
@@ -32,7 +30,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Cart state changes (totals, status)'
     },
-
     orders: {
       tables: ['orders'],
       events: ['INSERT', 'UPDATE'],
@@ -46,7 +43,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Critical for order status tracking'
     },
-
     order_items: {
       tables: ['order_items'],
       events: ['INSERT', 'UPDATE'],
@@ -59,7 +55,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Partial fulfillment and item-level updates'
     },
-
     order_status_history: {
       tables: ['order_status_history'],
       events: ['INSERT'],
@@ -72,7 +67,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Live order timeline updates'
     },
-
     notifications: {
       tables: ['notifications'],
       events: ['INSERT', 'UPDATE'],
@@ -86,7 +80,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Real-time notifications and browser alerts'
     },
-
     wishlists: {
       tables: ['wishlists'],
       events: ['INSERT', 'DELETE'],
@@ -100,7 +93,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       reason: 'Cross-device wishlist synchronization'
     }
   },
-
   // MEDIUM PRIORITY - Catalog Updates (Throttled)
   MEDIUM_PRIORITY_CATALOG: {
     products: {
@@ -117,7 +109,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Price and stock changes can be frequent, throttled to prevent spam'
     },
-
     product_variants: {
       tables: ['product_variants'],
       events: ['UPDATE'],
@@ -131,7 +122,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Variant stock and price updates'
     },
-
     product_images: {
       tables: ['product_images'],
       events: ['INSERT', 'DELETE'],
@@ -145,7 +135,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Live gallery updates for product images'
     },
-
     categories: {
       tables: ['categories'],
       events: ['UPDATE'],
@@ -158,7 +147,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       reason: 'Category name and structure changes'
     }
   },
-
   // OPTIONAL - Logistics (Heavily Throttled)
   OPTIONAL_LOGISTICS: {
     delivery_tracking: {
@@ -175,7 +163,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       reason: 'High-frequency GPS updates, heavily throttled'
     }
   },
-
   // ADMIN & OPERATIONS
   ADMIN_AND_OPS: {
     vendor_profiles: {
@@ -192,7 +179,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Vendor status and profile changes'
     },
-
     vendor_applications: {
       tables: ['vendor_applications'],
       events: ['UPDATE'],
@@ -208,7 +194,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Live approval status updates'
     },
-
     rider_profiles: {
       tables: ['rider_profiles'],
       events: ['UPDATE'],
@@ -223,7 +208,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
       ],
       reason: 'Rider availability status'
     },
-
     rider_applications: {
       tables: ['rider_applications'],
       events: ['UPDATE'],
@@ -241,7 +225,6 @@ export const REALTIME_SUBSCRIPTION_MAP = {
     }
   }
 } as const
-
 // Usage Guidelines
 export const REALTIME_USAGE_GUIDELINES = {
   DO: [
@@ -251,7 +234,6 @@ export const REALTIME_USAGE_GUIDELINES = {
     'Use throttling for high-frequency tables',
     'Check realtimeFlags before subscribing'
   ],
-  
   DONT: [
     'Call supabase.channel() directly in components',
     'Subscribe without proper cleanup',
@@ -259,7 +241,6 @@ export const REALTIME_USAGE_GUIDELINES = {
     'Create multiple subscriptions for the same data',
     'Subscribe without user/session filters'
   ],
-
   PERFORMANCE_NOTES: [
     'cart_items: No throttling - critical for UX',
     'products: 500ms throttling - frequent price updates',
@@ -267,7 +248,6 @@ export const REALTIME_USAGE_GUIDELINES = {
     'notifications: No throttling - user expects instant alerts'
   ]
 }
-
 // Active Subscription Counter (for monitoring)
 export function getActiveSubscriptionCount(): number {
   const allTables = Object.values(REALTIME_SUBSCRIPTION_MAP).flatMap(
@@ -275,7 +255,6 @@ export function getActiveSubscriptionCount(): number {
   )
   return allTables.length
 }
-
 // Get subscription config by table name
 export function getSubscriptionConfig(tableName: string) {
   for (const category of Object.values(REALTIME_SUBSCRIPTION_MAP)) {
